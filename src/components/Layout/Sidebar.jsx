@@ -29,6 +29,11 @@ const navItems = [
         icon: "bi-emoji-smile-fill",
         label: "Psicologia",
       },
+      {
+        path: "/saude/preparacao-fisica",
+        icon: "bi-speedometer2",
+        label: "Preparação Física",
+      },
     ],
   },
   {
@@ -59,7 +64,8 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
                 item.path !== "/atletas" &&
                 item.path !== "/saude/fisioterapia" &&
                 item.path !== "/saude/nutricao" &&
-                item.path !== "/saude/psicologia",
+                  item.path !== "/saude/psicologia" &&
+                  item.path !== "/saude/preparacao-fisica",
             ),
           }))
           .filter((section) => section.items.length > 0)
@@ -72,7 +78,16 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
               ),
             }))
             .filter((section) => section.items.length > 0)
-        : navItems;
+        : navItems
+            .map((section) => ({
+              ...section,
+              items: section.items.filter(
+                (item) =>
+                  item.path !== "/saude/preparacao-fisica" ||
+                  user?.position === "preparador-fisico",
+              ),
+            }))
+            .filter((section) => section.items.length > 0);
 
   return (
     <aside className={`sidebar ${isOpen ? "open" : ""}`}>

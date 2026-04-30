@@ -767,6 +767,31 @@ export const physicalPreparationService = {
     PHYSICAL_PREPARATION_SESSIONS.push(newRecord);
     return newRecord;
   },
+
+  update: async (id, record) => {
+    await delay();
+    const index = PHYSICAL_PREPARATION_SESSIONS.findIndex(
+      (item) => item.id === Number(id),
+    );
+
+    if (index === -1) {
+      throw new Error("Registro não encontrado");
+    }
+
+    const athlete = ATHLETES.find((a) => a.id === Number(record.athleteId));
+    const updatedRecord = {
+      ...PHYSICAL_PREPARATION_SESSIONS[index],
+      athleteId: Number(record.athleteId),
+      athleteName: athlete?.name || "Atleta não identificado",
+      trainingType: record.trainingType,
+      gameType: record.gameType,
+      effortLevel: Number(record.effortLevel),
+      date: record.date,
+    };
+
+    PHYSICAL_PREPARATION_SESSIONS[index] = updatedRecord;
+    return updatedRecord;
+  },
 };
 
 export const physiotherapyService = {

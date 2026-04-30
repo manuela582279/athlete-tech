@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import { athleteService, analysisService } from "../../services/api";
 
 export default function UploadAnalysis() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const fileRef = useRef();
   const [athletes, setAthletes] = useState([]);
   const [selectedAthlete, setSelectedAthlete] = useState("");
@@ -13,10 +15,18 @@ export default function UploadAnalysis() {
   const [uploading, setUploading] = useState(false);
   const [done, setDone] = useState(false);
   const [drag, setDrag] = useState(false);
+  const isAmateur = user?.role === "amateur";
+  const defaultAthleteId = user?.athleteId ? String(user.athleteId) : "";
 
   useEffect(() => {
     athleteService.getAll().then((r) => setAthletes(r.data));
   }, []);
+
+  useEffect(() => {
+    if (isAmateur) {
+      setSelectedAthlete(defaultAthleteId);
+    }
+  }, [isAmateur, defaultAthleteId]);
 
   const handleFile = (f) => {
     if (f && f.type.startsWith("video/")) setFile(f);
@@ -92,7 +102,7 @@ export default function UploadAnalysis() {
                 setDone(false);
                 setFile(null);
                 setProgress(0);
-                setSelectedAthlete("");
+                setSelectedAthlete(isAmateur ? defaultAthleteId : "");
               }}
             >
               <i className="bi bi-plus-lg" /> Nova Análise
@@ -201,58 +211,60 @@ export default function UploadAnalysis() {
           </div>
 
           {/* Athlete Select */}
-          <div className="at-card mb-4">
-            <div className="at-card-header">
-              <h3 className="at-card-title">Selecionar Atleta</h3>
-            </div>
-            <div className="at-card-body">
-              <select
-                className="at-input mb-3"
-                value={selectedAthlete}
-                onChange={(e) => setSelectedAthlete(e.target.value)}
-              >
-                <option value="">— Escolha um atleta —</option>
-                {athletes.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} · {a.sport}
-                  </option>
-                ))}
-              </select>
-              {athlete && (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.75rem",
-                    padding: "0.75rem 1rem",
-                    background: "var(--at-dark)",
-                    borderRadius: 10,
-                    border: "1px solid var(--at-border)",
-                  }}
+          {!isAmateur && (
+            <div className="at-card mb-4">
+              <div className="at-card-header">
+                <h3 className="at-card-title">Selecionar Atleta</h3>
+              </div>
+              <div className="at-card-body">
+                <select
+                  className="at-input mb-3"
+                  value={selectedAthlete}
+                  onChange={(e) => setSelectedAthlete(e.target.value)}
                 >
-                  <div className="avatar">{athlete.avatar}</div>
-                  <div>
-                    <div
-                      style={{
-                        fontWeight: 600,
-                        color: "var(--at-heading)",
-                        fontSize: "0.9rem",
-                      }}
-                    >
-                      {athlete.name}
+                  <option value="">— Escolha um atleta —</option>
+                  {athletes.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} · {a.sport}
+                    </option>
+                  ))}
+                </select>
+                {athlete && (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.75rem",
+                      padding: "0.75rem 1rem",
+                      background: "var(--at-dark)",
+                      borderRadius: 10,
+                      border: "1px solid var(--at-border)",
+                    }}
+                  >
+                    <div className="avatar">{athlete.avatar}</div>
+                    <div>
+                      <div
+                        style={{
+                          fontWeight: 600,
+                          color: "var(--at-heading)",
+                          fontSize: "0.9rem",
+                        }}
+                      >
+                        {athlete.name}
+                      </div>
+                      <div
+                        style={{ fontSize: "0.72rem", color: "var(--at-muted)" }}
+                      >
+                        {athlete.sport} · {athlete.sessions} sessões · Score
+                        atual: {athlete.overallScore}
+                      </div>
                     </div>
-                    <div
-                      style={{ fontSize: "0.72rem", color: "var(--at-muted)" }}
-                    >
-                      {athlete.sport} · {athlete.sessions} sessões · Score
-                      atual: {athlete.overallScore}
-                    </div>
+                    <span className="at-badge info ms-auto">{athlete.plan}</span>
                   </div>
-                  <span className="at-badge info ms-auto">{athlete.plan}</span>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Upload Area */}
           {mode === "upload" && (
