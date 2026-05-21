@@ -14,26 +14,10 @@ const navItems = [
     items: [
       { path: "/atletas", icon: "bi-person-lines-fill", label: "Atletas" },
       { path: "/sessoes", icon: "bi-calendar3", label: "Sessões" },
-      {
-        path: "/saude/fisioterapia",
-        icon: "bi-heart-pulse-fill",
-        label: "Fisioterapia",
-      },
-      {
-        path: "/saude/nutricao",
-        icon: "bi-egg-fried",
-        label: "Nutrição",
-      },
-      {
-        path: "/saude/psicologia",
-        icon: "bi-emoji-smile-fill",
-        label: "Psicologia",
-      },
-      {
-        path: "/saude/preparacao-fisica",
-        icon: "bi-speedometer2",
-        label: "Preparação Física",
-      },
+      { path: "/saude/fisioterapia", icon: "bi-heart-pulse-fill", label: "Fisioterapia" },
+      { path: "/saude/nutricao", icon: "bi-egg-fried", label: "Nutrição" },
+      { path: "/saude/psicologia", icon: "bi-emoji-smile-fill", label: "Psicologia" },
+      { path: "/saude/preparacao-fisica", icon: "bi-speedometer2", label: "Preparação Física" },
     ],
   },
   {
