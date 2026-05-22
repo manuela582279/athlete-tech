@@ -20,6 +20,7 @@ import Plans from "./pages/Plans/Plans";
 import Fisioterapia from "./pages/SessoesMedicas/Fisioterapia";
 import Nutricao from "./pages/SessoesMedicas/Nutricao";
 import Psicologia from "./pages/SessoesMedicas/Psicologia";
+import PreparacaoFisica from "./pages/PreparacaoFisica/PreparacaoFisica";
 
 
 function ProtectedRoute({ element }) {
@@ -54,6 +55,15 @@ function RoleRoute({ allow, element, fallback = "/dashboard" }) {
   ) : (
     <Navigate to={fallback} replace />
   );
+}
+
+function PreparationRoute({ element, fallback = "/dashboard" }) {
+  const { user } = useAuth();
+  const canAccess =
+    (user?.role === "professional" && user?.position === "preparador-fisico") ||
+    user?.role === "professional-athlete";
+
+  return canAccess ? element : <Navigate to={fallback} replace />;
 }
 
 export default function App() {
@@ -135,8 +145,16 @@ export default function App() {
             }
           />
           <Route
+            path="saude/preparacao-fisica"
+            element={<PreparationRoute element={<PreparacaoFisica />} />}
+          />
+          <Route
             path="fisioterapia"
             element={<Navigate to="/saude/fisioterapia" replace />}
+          />
+          <Route
+            path="preparacao-fisica"
+            element={<Navigate to="/saude/preparacao-fisica" replace />}
           />
           <Route path="planos" element={<Plans />} />
           <Route path="upload" element={<UploadAnalysis />} />

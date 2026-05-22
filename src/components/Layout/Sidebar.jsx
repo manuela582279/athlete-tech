@@ -14,21 +14,10 @@ const navItems = [
     items: [
       { path: "/atletas", icon: "bi-person-lines-fill", label: "Atletas" },
       { path: "/sessoes", icon: "bi-calendar3", label: "Sessões" },
-      {
-        path: "/saude/fisioterapia",
-        icon: "bi-heart-pulse-fill",
-        label: "Fisioterapia",
-      },
-      {
-        path: "/saude/nutricao",
-        icon: "bi-egg-fried",
-        label: "Nutrição",
-      },
-      {
-        path: "/saude/psicologia",
-        icon: "bi-emoji-smile-fill",
-        label: "Psicologia",
-      },
+      { path: "/saude/fisioterapia", icon: "bi-heart-pulse-fill", label: "Fisioterapia" },
+      { path: "/saude/nutricao", icon: "bi-egg-fried", label: "Nutrição" },
+      { path: "/saude/psicologia", icon: "bi-emoji-smile-fill", label: "Psicologia" },
+      { path: "/saude/preparacao-fisica", icon: "bi-speedometer2", label: "Preparação Física" },
     ],
   },
   {
@@ -59,7 +48,8 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
                 item.path !== "/atletas" &&
                 item.path !== "/saude/fisioterapia" &&
                 item.path !== "/saude/nutricao" &&
-                item.path !== "/saude/psicologia",
+                  item.path !== "/saude/psicologia" &&
+                  item.path !== "/saude/preparacao-fisica",
             ),
           }))
           .filter((section) => section.items.length > 0)
@@ -72,7 +62,16 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
               ),
             }))
             .filter((section) => section.items.length > 0)
-        : navItems;
+        : navItems
+            .map((section) => ({
+              ...section,
+              items: section.items.filter(
+                (item) =>
+                  item.path !== "/saude/preparacao-fisica" ||
+                  user?.position === "preparador-fisico",
+              ),
+            }))
+            .filter((section) => section.items.length > 0);
 
   return (
     <aside className={`sidebar ${isOpen ? "open" : ""}`}>
