@@ -1,87 +1,81 @@
 import style from "./Chat.module.css";
-
-import { Input } from "@mui/material";
+import { Input, Switch } from "@mui/material";
 import SendIcon from "@mui/icons-material/Send";
 import { useEffect, useRef, useState } from "react";
 
 const Chat = (props) => {
   const [messageList, setMessageList] = useState([]);
-
+  const [isAdminView, setIsAdminView] = useState(false);
   const bottomRef = useRef();
-
   const messageRef = useRef();
 
   useEffect(() => {
-    // Registra o listener para o evento "receive_message"
-    // Toda vez que o servidor emitir esse evento, adiciona a mensagem na lista
     props.socket.on("receive_message", (data) => {
-      // usa função callback para garantir que pega o estado mais recente
+      console.log("Recebi no front:", data); // Olhe o console do navegador (F12)!
       setMessageList((current) => [...current, data]);
     });
-
-    messageRef.current.focus();
-
-    // Cleanup: remover o listener quando o componente desmonta
-    // Evita vazamento de memória e listeners duplicados
     return () => props.socket.off("receive_message");
   }, [props.socket]);
 
   const handleSubmit = () => {
-    const message = messageRef.current.value;
+    const text = messageRef.current.value;
+    if (!text.trim()) return;
 
-    if (!message.trim()) return;
+    const payload = {
+      text: text,
+      author: isAdminView ? "ADM" : "Usuário",
+      sentAsAdmin: isAdminView,
+    };
 
-    props.socket.emit("message", { text: message});
-
+    props.socket.emit("message", payload);
     messageRef.current.value = "";
     messageRef.current.focus();
   };
 
-  const getEnterKey = (e) => {
-    if (e.key === "Enter") handleSubmit();
-  };
-
   useEffect(() => {
-    scrollDown();
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messageList]);
 
-  const scrollDown = () => {
-    bottomRef.current.scrollIntoView({ behavior: "smooth" });
-  };
-
   return (
-    <div>
-      <div className={style.chat_container}>
-        <div className={style.chat_body}>
-          {messageList.map((message, index) => (
-            <div
-              className={`${style.message_container} ${message.authorId === props.socket.id && style.message_mine}`}
-              key={index}
-            >
-              <div className={style.message_author}>
-                <strong>{message.author}</strong>
-              </div>
-              <div className={style.message_text}>{message.text}</div>
+    <div className={style.chat_container}>
+      <div className={style.admin_toggle_area}>
+        <span>USUÁRIO</span>
+        <Switch
+          size="small"
+          checked={isAdminView}
+          onChange={(e) => setIsAdminView(e.target.checked)}
+        />
+        <span>ADM</span>
+      </div>
+
+      <div className={style.chat_body}>
+        {messageList.map((msg, index) => (
+          <div
+            key={index}
+            className={`${style.message_container} ${msg.sentAsAdmin ? style.message_adm : style.message_user}`}
+          >
+            <span className={style.message_author}>{msg.author}</span>
+            {/* Aqui garantimos que se msg.text falhar, tentamos ler a string msg */}
+            <div>
+              {msg.text || (typeof msg === "string" ? msg : "Erro ao ler msg")}
             </div>
-          ))}
+          </div>
+        ))}
+        <div ref={bottomRef} />
+      </div>
 
-          <div ref={bottomRef} />
-        </div>
-
-        <div className={style.chat_footer}>
-          <Input
-            inputRef={messageRef}
-            placeholder="Mensagem"
-            onKeyDown={(e) => getEnterKey(e)}
-            fullWidth
-          />
-
-          <SendIcon
-            sx={{ m: 1, cursor: "pointer" }}
-            style={{ color: "#200aad" }}
-            onClick={() => handleSubmit()}
-          />
-        </div>
+      <div className={style.chat_footer}>
+        <input
+          ref={messageRef}
+          className={style.custom_input}
+          placeholder="Escreva algo..."
+          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+        />
+        <SendIcon
+          className={style.send_button}
+          style={{ color: isAdminView ? "#200aad" : "#129d93" }}
+          onClick={handleSubmit}
+        />
       </div>
     </div>
   );

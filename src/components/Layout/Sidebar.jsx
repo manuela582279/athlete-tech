@@ -1,6 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import logoImage from "../../assets/Atlhete-tech.png";
+import logoImage from "../../assets/Logo2.jpeg";
 
 const navItems = [
   {
@@ -132,7 +132,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
           <span>API conectada</span>
         </div>
         <div style={{ fontSize: "0.7rem", opacity: 0.5 }}>
-          v1.0.0 · Athlete-Tech © 2025
+          v1.0.0 · Athlete-Tech © 2026
         </div>
       </div>
     </aside>

@@ -21,6 +21,7 @@ import Fisioterapia from "./pages/SessoesMedicas/Fisioterapia";
 import Nutricao from "./pages/SessoesMedicas/Nutricao";
 import Psicologia from "./pages/SessoesMedicas/Psicologia";
 
+
 function ProtectedRoute({ element }) {
   const { isAuthenticated, loading } = useAuth();
 
@@ -90,6 +91,7 @@ export default function App() {
               )
             }
           />
+          
           <Route
             path="atletas"
             element={
