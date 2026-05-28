@@ -23,6 +23,7 @@ import Psicologia from "./pages/SessoesMedicas/Psicologia";
 import PreparacaoFisica from "./pages/PreparacaoFisica/PreparacaoFisica";
 import AmateurNutritionAI from "./pages/AmateurNutritionAI/AmateurNutritionAI";
 
+
 function ProtectedRoute({ element }) {
   const { isAuthenticated, loading } = useAuth();
 
@@ -101,6 +102,7 @@ console.log(import.meta.env.VITE_GROQ_API_KEY);
               )
             }
           />
+          
           <Route
             path="atletas"
             element={
