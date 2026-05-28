@@ -1,0 +1,250 @@
+.container {
+  padding: 2rem 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.formContainer {
+  background: var(--at-card);
+  border: 1px solid var(--at-border);
+  border-radius: 12px;
+  padding: 2rem;
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+.tabsContainer {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  border-bottom: 2px solid var(--at-border);
+}
+
+.tabButton {
+  background: transparent;
+  border: none;
+  color: var(--at-muted);
+  padding: 0.75rem 1.5rem;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+}
+
+.tabButton:hover {
+  color: var(--at-primary);
+}
+
+.tabButton.activeTab {
+  color: var(--at-primary);
+  border-bottom-color: var(--at-primary);
+}
+
+.contentArea {
+  background: var(--at-card);
+  border: 1px solid var(--at-border);
+  border-radius: 12px;
+  padding: 2rem;
+  margin-top: 1rem;
+  animation: slideUp 0.5s ease-in-out;
+}
+
+.dietContent {
+  background: var(--at-dark);
+  border-radius: 8px;
+  padding: 1.5rem;
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+.dietText {
+  color: var(--at-text);
+  line-height: 1.8;
+}
+
+.dietText p {
+  margin-bottom: 1rem;
+  word-break: break-word;
+}
+
+.dietText strong {
+  color: var(--at-primary);
+}
+
+.dietText em {
+  color: var(--at-accent);
+}
+
+/* Scrollbar customizado */
+.dietContent::-webkit-scrollbar {
+  width: 8px;
+}
+
+.dietContent::-webkit-scrollbar-track {
+  background: var(--at-border);
+  border-radius: 10px;
+}
+
+.dietContent::-webkit-scrollbar-thumb {
+  background: var(--at-primary);
+  border-radius: 10px;
+}
+
+.dietContent::-webkit-scrollbar-thumb:hover {
+  background: var(--at-accent);
+}
+
+/* Animações */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsivo */
+@media (max-width: 768px) {
+  .container {
+    padding: 1rem;
+  }
+
+  .formContainer {
+    padding: 1rem;
+  }
+
+  .contentArea {
+    padding: 1rem;
+  }
+
+  .tabButton {
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .tabsContainer {
+    gap: 0;
+  }
+
+  .dietContent {
+    max-height: 400px;
+    padding: 1rem;
+  }
+}
+
+/* Estilos para formulário */
+.formContainer .form-label {
+  color: var(--at-text);
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.formContainer .form-control,
+.formContainer .form-select {
+  background-color: var(--at-dark);
+  color: var(--at-text);
+  border: 1px solid var(--at-border);
+  padding: 0.75rem;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+}
+
+.formContainer .form-control:focus,
+.formContainer .form-select:focus {
+  background-color: var(--at-dark);
+  color: var(--at-text);
+  border-color: var(--at-primary);
+  box-shadow: 0 0 0 0.2rem rgba(0, 229, 255, 0.25);
+}
+
+.formContainer .form-control::placeholder {
+  color: var(--at-muted);
+  opacity: 0.6;
+}
+
+.formContainer .form-select option {
+  background-color: var(--at-card);
+  color: var(--at-text);
+}
+
+/* Alert */
+.alert {
+  border-radius: 8px;
+  padding: 1rem;
+  margin-top: 1.5rem;
+}
+
+/* Botões */
+.btn {
+  border-radius: 6px;
+  padding: 0.75rem 1.5rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--at-primary) 0%, var(--at-accent) 100%);
+  color: var(--at-black);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(0, 229, 255, 0.3);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  background: var(--at-card);
+  color: var(--at-primary);
+  border: 1px solid var(--at-primary);
+}
+
+.btn-secondary:hover {
+  background: var(--at-primary);
+  color: var(--at-black);
+}
+
+.btn-success {
+  background: var(--at-green);
+  color: var(--at-black);
+}
+
+.btn-warning {
+  background: var(--at-yellow);
+  color: var(--at-black);
+}
+
+.btn.w-100 {
+  width: 100%;
+}
+
+.btn.mt-3 {
+  margin-top: 1rem;
+}
+
+.btn.mb-3 {
+  margin-bottom: 1rem;
+}

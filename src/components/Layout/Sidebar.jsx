@@ -28,6 +28,12 @@ const navItems = [
     ],
   },
   {
+    section: "Nutrição",
+    items: [
+      { path: "/nutricao-ai", icon: "bi-egg-fried", label: "Dieta com IA", amateur: true },
+    ],
+  },
+  {
     section: "Plataforma",
     items: [{ path: "/planos", icon: "bi-stars", label: "Planos" }],
   },
@@ -49,7 +55,8 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
                 item.path !== "/saude/fisioterapia" &&
                 item.path !== "/saude/nutricao" &&
                   item.path !== "/saude/psicologia" &&
-                  item.path !== "/saude/preparacao-fisica",
+                  item.path !== "/saude/preparacao-fisica" ||
+                item.amateur,
             ),
           }))
           .filter((section) => section.items.length > 0)

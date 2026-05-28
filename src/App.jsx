@@ -21,6 +21,7 @@ import Fisioterapia from "./pages/SessoesMedicas/Fisioterapia";
 import Nutricao from "./pages/SessoesMedicas/Nutricao";
 import Psicologia from "./pages/SessoesMedicas/Psicologia";
 import PreparacaoFisica from "./pages/PreparacaoFisica/PreparacaoFisica";
+import AmateurNutritionAI from "./pages/AmateurNutritionAI/AmateurNutritionAI";
 
 
 function ProtectedRoute({ element }) {
@@ -68,7 +69,7 @@ function PreparationRoute({ element, fallback = "/dashboard" }) {
 
 export default function App() {
   const { user } = useAuth();
-
+console.log(import.meta.env.VITE_GROQ_API_KEY);
   return (
     <BrowserRouter>
       <Routes>
@@ -147,6 +148,12 @@ export default function App() {
           <Route
             path="saude/preparacao-fisica"
             element={<PreparationRoute element={<PreparacaoFisica />} />}
+          />
+          <Route
+            path="nutricao-ai"
+            element={
+              <RoleRoute allow={["amateur"]} element={<AmateurNutritionAI />} />
+            }
           />
           <Route
             path="fisioterapia"
