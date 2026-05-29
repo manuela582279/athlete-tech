@@ -24,7 +24,7 @@ const navItems = [
     section: "Análise IA",
     items: [
       { path: "/upload", icon: "bi-camera-video-fill", label: "Nova Análise" },
-      { path: "/analises", icon: "bi-cpu-fill", label: "Resultados IA" },
+      { path: "/biomecanica-lab", icon: "bi-activity", label: "Biomechanics Lab" },
     ],
   },
   {

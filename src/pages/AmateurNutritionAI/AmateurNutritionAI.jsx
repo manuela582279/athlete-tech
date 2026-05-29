@@ -31,6 +31,8 @@ export default function AmateurNutritionAI() {
   });
 
   const [mealType, setMealType] = useState("café da manhã");
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   // Atualizar formulário ao carregarem dados do usuário
   useEffect(() => {
@@ -131,13 +133,164 @@ export default function AmateurNutritionAI() {
   const handleDownloadDiet = () => {
     if (!generatedContent.diet) return;
 
+    const sanitized = sanitizeAIOutput(generatedContent.diet);
     const element = document.createElement("a");
-    const file = new Blob([generatedContent.diet], { type: "text/plain" });
+    const file = new Blob([sanitized], { type: "text/plain" });
     element.href = URL.createObjectURL(file);
     element.download = `dieta_${form.name}_${new Date().toLocaleDateString()}.txt`;
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
+  };
+
+  const createInteractivePdfBlob = async (content, titleText) => {
+    if (!content) return null;
+    const { jsPDF } = await import('jspdf');
+    const html2canvas = (await import('html2canvas')).default;
+
+    // Create an offscreen element to render the styled content
+    const tempDiv = document.createElement('div');
+    tempDiv.style.position = 'absolute';
+    tempDiv.style.left = '-9999px';
+    tempDiv.style.width = '794px'; // ~210mm at 96dpi
+    tempDiv.style.background = '#0f1720';
+    tempDiv.style.color = '#e6f7fa';
+    tempDiv.style.padding = '24px';
+    tempDiv.style.fontFamily = 'Inter, Arial, sans-serif';
+    tempDiv.style.fontSize = '14px';
+
+    const safeText = sanitizeAIOutput(content).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const title = titleText || `Plano de Dieta — ${form.name}`;
+    tempDiv.innerHTML = `
+      <div style="margin-bottom:18px">
+        <h2 style="color:#00e5ff;margin:0 0 6px 0;font-size:20px;">${title}</h2>
+        <div style="color:#9aa6ac;font-size:12px;">Idade: ${form.age} • Peso: ${form.weight}kg • Altura: ${form.height}cm • ${form.goals}</div>
+      </div>
+      <div style="white-space: pre-wrap; line-height:1.6; font-size:13px; color:#dfeff3;">${safeText}</div>
+      <div style="margin-top:22px;padding:12px;border:1px solid rgba(0,229,255,0.12);border-radius:8px;color:#9aa6ac">
+        <strong style="color:#00e5ff;display:block;margin-bottom:6px">Anotações</strong>
+        ________________________________________________
+      </div>
+    `;
+
+    document.body.appendChild(tempDiv);
+    const canvas = await html2canvas(tempDiv, { backgroundColor: '#0f1720', scale: 2 });
+    document.body.removeChild(tempDiv);
+
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    // Fit image to page width and split by height if needed
+    const imgProps = { width: canvas.width, height: canvas.height };
+    const ratio = pageWidth / imgProps.width;
+    const imgHeight = imgProps.height * ratio;
+
+    let yOffset = 0;
+    pdf.addImage(imgData, 'PNG', 0, 0, pageWidth, imgHeight);
+    // If content taller than a single page, add pages
+    while (imgHeight - yOffset > pageHeight) {
+      yOffset += pageHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, 'PNG', 0, -yOffset, pageWidth, imgHeight);
+    }
+
+    const blob = pdf.output('blob');
+    return blob;
+  };
+
+  const handleDownloadPdf = async (variant = 'diet') => {
+    const content = generatedContent[variant];
+    if (!content) return;
+    const title = variant === 'diet' ? `Plano de Dieta — ${form.name}` : variant === 'meals' ? `Opções de Refeição — ${form.name}` : `Suplementação — ${form.name}`;
+    const blob = await createInteractivePdfBlob(content, title);
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${variant}_${form.name}_${new Date().toISOString().split('T')[0]}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handlePreviewPdf = async (variant = 'diet') => {
+    const content = generatedContent[variant];
+    if (!content) return;
+    const title = variant === 'diet' ? `Plano de Dieta — ${form.name}` : variant === 'meals' ? `Opções de Refeição — ${form.name}` : `Suplementação — ${form.name}`;
+    const blob = await createInteractivePdfBlob(content, title);
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    setPreviewUrl(url);
+    setShowPreview(true);
+  };
+
+  const sanitizeAIOutput = (text) => {
+    if (!text) return text;
+    let t = text;
+    // Normalize line endings
+    t = t.replace(/\r\n?/g, "\n");
+    // Remove common markdown markers **bold**, __bold__, *italic*, _italic_
+    t = t.replace(/\*\*(.*?)\*\*/gs, "$1");
+    t = t.replace(/__(.*?)__/gs, "$1");
+    t = t.replace(/\*(.*?)\*/gs, "$1");
+    t = t.replace(/_(.*?)_/gs, "$1");
+    // Remove inline code/backticks
+    t = t.replace(/`(.*?)`/gs, "$1");
+    // Convert list markers (*, -, +) at line starts to a consistent dash
+    t = t.replace(/^\s*[\*\-\+]\s+/gm, "- ");
+    // Remove stray asterisks and slashes
+    t = t.replace(/[\*]/g, '');
+    t = t.replace(/[\\/]/g, '');
+    // Remove hash characters
+    t = t.replace(/#/g, '');
+    // Trim each line
+    t = t.split('\n').map((l) => l.trim()).join('\n');
+    // Collapse excessive blank lines to max 2
+    t = t.replace(/\n{3,}/g, '\n\n');
+    // Trim overall
+    return t.trim();
+  };
+
+  const renderStyledContent = (text, variant = 'diet') => {
+    if (!text) return null;
+    const sections = text.split('\n\n').filter(Boolean);
+    return (
+      <div className={styles.dietGrid}>
+        {sections.map((sec, i) => {
+          const lines = sec.split('\n').filter(Boolean);
+          const heading = lines[0] || `Parte ${i + 1}`;
+          const bodyLines = lines.slice(1);
+
+          return (
+            <div className={styles.dayCard} key={i}>
+              <h4 className={styles.dayHeading}>{heading}</h4>
+              <div className={styles.cardMeta}>
+                <span className={styles.badge}>{variant === 'diet' ? 'Plano' : variant === 'meals' ? 'Refeição' : 'Suplemento'}</span>
+                <div className={styles.macroGroup}>
+                  {bodyLines.slice(0,2).map((line, idx) => (
+                    line.includes(':') ? (
+                      <span className={styles.macro} key={idx}>{line.split(':')[0]}</span>
+                    ) : null
+                  ))}
+                </div>
+              </div>
+
+              <ul className={styles.itemList}>
+                {bodyLines.map((line, idx) => {
+                  // skip lines already shown as macro
+                  const isMacro = idx < 2 && line.includes(':');
+                  if (isMacro) return null;
+                  return <li key={idx}>{line}</li>;
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+    );
   };
 
   const handleResetForm = () => {
@@ -236,17 +389,21 @@ export default function AmateurNutritionAI() {
           {selectedTab === "diet" && generatedContent.diet && (
             <div className={styles.dietContent}>
               <div className={styles.dietText}>
-                {generatedContent.diet.split("\n").map((line, idx) => (
-                  <p key={idx}>{line}</p>
-                ))}
+                {renderStyledContent(sanitizeAIOutput(generatedContent.diet), 'diet')}
               </div>
-              <button
-                className="btn btn-primary"
-                onClick={handleDownloadDiet}
-                style={{ marginTop: "1.5rem" }}
-              >
-                📥 Baixar Dieta em TXT
-              </button>
+              <div style={{ marginTop: "1.5rem", display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <button className="btn btn-primary" onClick={() => handleDownloadPdf('diet')}>
+                  📄 Baixar PDF Interativo
+                </button>
+
+                <button className="btn btn-success" onClick={() => handlePreviewPdf('diet')}>
+                  👀 Visualizar PDF
+                </button>
+
+                <button className="btn btn-secondary" onClick={handleDownloadDiet}>
+                  📥 Baixar TXT
+                </button>
+              </div>
             </div>
           )}
 
@@ -287,9 +444,15 @@ export default function AmateurNutritionAI() {
               {generatedContent.meals && (
                 <div className={styles.dietContent}>
                   <div className={styles.dietText}>
-                    {generatedContent.meals.split("\n").map((line, idx) => (
-                      <p key={idx}>{line}</p>
-                    ))}
+                    {renderStyledContent(sanitizeAIOutput(generatedContent.meals), 'meals')}
+                  </div>
+                  <div style={{ marginTop: "1rem", display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <button className="btn btn-primary" onClick={() => handleDownloadPdf('meals')}>
+                      📄 Baixar PDF (Refeições)
+                    </button>
+                    <button className="btn btn-success" onClick={() => handlePreviewPdf('meals')}>
+                      👀 Visualizar PDF
+                    </button>
                   </div>
                 </div>
               )}
@@ -309,15 +472,36 @@ export default function AmateurNutritionAI() {
               {generatedContent.supplements && (
                 <div className={styles.dietContent}>
                   <div className={styles.dietText}>
-                    {generatedContent.supplements.split("\n").map((line, idx) => (
-                      <p key={idx}>{line}</p>
-                    ))}
+                    {renderStyledContent(sanitizeAIOutput(generatedContent.supplements), 'supplements')}
+                  </div>
+                  <div style={{ marginTop: "1rem", display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <button className="btn btn-primary" onClick={() => handleDownloadPdf('supplements')}>
+                      📄 Baixar PDF (Suplementação)
+                    </button>
+                    <button className="btn btn-success" onClick={() => handlePreviewPdf('supplements')}>
+                      👀 Visualizar PDF
+                    </button>
                   </div>
                 </div>
               )}
             </div>
           )}
         </div>
+
+        {showPreview && previewUrl && (
+          <div className={styles.pdfPreviewModal} onClick={() => { setShowPreview(false); URL.revokeObjectURL(previewUrl); setPreviewUrl(null); }}>
+            <div className={styles.pdfPreviewContent} onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <strong>Visualização do PDF</strong>
+                <div>
+                  <a href={previewUrl} download={`dieta_${form.name}.pdf`} className="btn btn-primary" style={{ marginRight: 8 }}>Baixar</a>
+                  <button className="btn btn-secondary" onClick={() => { setShowPreview(false); URL.revokeObjectURL(previewUrl); setPreviewUrl(null); }}>Fechar</button>
+                </div>
+              </div>
+              <iframe src={previewUrl} title="Preview PDF" style={{ width: '100%', height: '70vh', border: 'none', borderRadius: 8 }} />
+            </div>
+          </div>
+        )}
 
         <div style={{ marginTop: "2rem", textAlign: "center" }}>
           <button className="btn btn-secondary" onClick={handleResetForm}>

@@ -12,7 +12,7 @@ const TITLES = {
   "/saude/fisioterapia": "Fisioterapia",
   "/saude/nutricao": "Nutrição",
   "/saude/psicologia": "Psicologia",
-  "/analises": "Análises IA",
+  "/biomecanica-lab": "Análise por IA",
   "/upload": "Nova Análise",
   "/planos": "Planos",
 };

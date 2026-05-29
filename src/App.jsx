@@ -12,8 +12,7 @@ import AmateurDashboard from "./pages/AmateurDashboard/AmateurDashboard";
 import ProfessionalAthleteDashboard from "./pages/ProfessionalAthleteDashboard/ProfessionalAthleteDashboard";
 import Athletes from "./pages/Athletes/Athletes";
 import AthleteDetail from "./pages/Athletes/AthleteDetail";
-import Analyses from "./pages/Analyses/Analyses";
-import AnalysisDetail from "./pages/Analyses/AnalysisDetail";
+// Analyses page removed — results consolidated into Biomechanics Lab
 import Sessions from "./pages/Sessions/Sessions";
 import UploadAnalysis from "./pages/UploadAnalysis/UploadAnalysis";
 import Plans from "./pages/Plans/Plans";
@@ -22,6 +21,7 @@ import Nutricao from "./pages/SessoesMedicas/Nutricao";
 import Psicologia from "./pages/SessoesMedicas/Psicologia";
 import PreparacaoFisica from "./pages/PreparacaoFisica/PreparacaoFisica";
 import AmateurNutritionAI from "./pages/AmateurNutritionAI/AmateurNutritionAI";
+import BiomechanicsLab from "./pages/BiomechanicsLab/BiomechanicsLab";
 
 
 function ProtectedRoute({ element }) {
@@ -69,7 +69,7 @@ function PreparationRoute({ element, fallback = "/dashboard" }) {
 
 export default function App() {
   const { user } = useAuth();
-console.log(import.meta.env.VITE_GROQ_API_KEY);
+
   return (
     <BrowserRouter>
       <Routes>
@@ -115,8 +115,7 @@ console.log(import.meta.env.VITE_GROQ_API_KEY);
               <RoleRoute allow={["professional"]} element={<AthleteDetail />} />
             }
           />
-          <Route path="analises" element={<Analyses />} />
-          <Route path="analises/:id" element={<AnalysisDetail />} />
+          
           <Route path="sessoes" element={<Sessions />} />
           <Route
             path="saude/fisioterapia"
@@ -165,6 +164,7 @@ console.log(import.meta.env.VITE_GROQ_API_KEY);
           />
           <Route path="planos" element={<Plans />} />
           <Route path="upload" element={<UploadAnalysis />} />
+          <Route path="biomecanica-lab" element={<BiomechanicsLab />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -378,7 +378,7 @@ export default function AthleteDetail() {
                 <tr
                   key={a.id}
                   style={{ cursor: "pointer" }}
-                  onClick={() => navigate(`/analises/${a.id}`)}
+                  onClick={() => navigate(`/biomecanica-lab`)}
                 >
                   <td style={{ color: "var(--at-muted)", fontSize: "0.82rem" }}>
                     {new Date(a.date).toLocaleString("pt-BR")}

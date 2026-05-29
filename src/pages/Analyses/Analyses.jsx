@@ -143,7 +143,7 @@ export default function Analyses() {
                   cursor: "pointer",
                   transition: "border-color 0.2s, transform 0.2s",
                 }}
-                onClick={() => navigate(`/analises/${a.id}`)}
+                onClick={() => navigate(`/biomecanica-lab`)}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.borderColor = "var(--at-primary)";
                   e.currentTarget.style.transform = "translateY(-2px)";

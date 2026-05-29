@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   --at-black: #0a0a0f;
   --at-page-bg: linear-gradient(135deg, #062953 0%, #30617b 55%, #aaedee 100%);

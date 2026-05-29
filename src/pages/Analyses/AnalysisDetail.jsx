@@ -19,13 +19,13 @@ export default function AnalysisDetail() {
           user?.role === "amateur" &&
           Number(user?.athleteId) !== Number(d.athleteId)
         ) {
-          navigate("/analises", { replace: true });
+          navigate("/biomecanica-lab", { replace: true });
           return;
         }
         setData(d);
         setLoading(false);
       })
-      .catch(() => navigate("/analises"));
+      .catch(() => navigate("/biomecanica-lab"));
   }, [id, navigate, user?.athleteId, user?.role]);
 
   if (loading)
@@ -53,7 +53,7 @@ export default function AnalysisDetail() {
     <div className="fade-in-up">
       <button
         className="btn-at-outline mb-4"
-        onClick={() => navigate("/analises")}
+        onClick={() => navigate("/biomecanica-lab")}
         style={{ fontSize: "0.8rem" }}
       >
         <i className="bi bi-arrow-left" /> Voltar

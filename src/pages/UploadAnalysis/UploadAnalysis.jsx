@@ -109,7 +109,7 @@ export default function UploadAnalysis() {
             </button>
             <button
               className="btn-at-primary"
-              onClick={() => navigate("/analises")}
+              onClick={() => navigate("/biomecanica-lab")}
             >
               <i className="bi bi-cpu-fill" /> Ver Análises
             </button>
