@@ -1,0 +1,28 @@
+
+# Sample fly.toml for deploying the backend to Fly.io.
+# Replace app = "your-app-name" with the app name created via `flyctl apps create`.
+app = "athlete-tech-backend"
+
+[build]
+  image = ""
+
+[env]
+  # Set any environment variables here or via `flyctl secrets set`
+  GROQ_API_KEY = ""
+  FRONTEND_ORIGINS = "https://your-frontend.vercel.app,http://localhost:5173"
+
+[[services]]
+  internal_port = 8000
+  protocol = "tcp"
+
+  [[services.ports]]
+    handlers = ["http"]
+    port = 80
+
+  [[services.ports]]
+    handlers = ["tls"]
+    port = 443
+
+  [services.concurrency]
+    hard_limit = 25
+    soft_limit = 20

@@ -10,6 +10,7 @@ from app.ai.groq_client import GroqClient
 from app.schemas.analysis import AnalysisResult
 from app.services.biomechanics_service import BiomechanicsService
 from app.video_processing.pose_extractor import PoseExtractor
+from app.db.supabase_client import supabase_client
 
 
 class AnalysisService:
@@ -18,11 +19,31 @@ class AnalysisService:
         self._extractor = PoseExtractor()
         self._biomechanics = BiomechanicsService()
         self._groq = GroqClient()
+        self._use_supabase = supabase_client.enabled()
 
     def list_analyses(self) -> list[AnalysisResult]:
+        if self._use_supabase:
+            rows = supabase_client.list_analyses(limit=200)
+            results: list[AnalysisResult] = []
+            for r in rows:
+                # convert datetime strings where necessary
+                try:
+                    r["created_at"] = r.get("created_at")
+                    r["updated_at"] = r.get("updated_at")
+                    results.append(AnalysisResult(**r))
+                except Exception:
+                    continue
+            return results
+
         return sorted(self._store.values(), key=lambda item: item.created_at, reverse=True)
 
     def get_analysis(self, analysis_id: str) -> AnalysisResult:
+        if self._use_supabase:
+            row = supabase_client.get_analysis(analysis_id)
+            if not row:
+                raise KeyError("Analise nao encontrada")
+            return AnalysisResult(**row)
+
         if analysis_id not in self._store:
             raise KeyError("Analise nao encontrada")
         return self._store[analysis_id]
@@ -38,6 +59,17 @@ class AnalysisService:
             updated_at=now,
         )
         self._store[analysis.id] = analysis
+
+        if self._use_supabase:
+            payload = analysis.model_dump()
+            # convert datetimes to ISO
+            payload["created_at"] = analysis.created_at.isoformat()
+            payload["updated_at"] = analysis.updated_at.isoformat()
+            try:
+                supabase_client.insert_analysis(payload)
+            except Exception:
+                pass
+
         return analysis
 
     async def process_video(self, analysis_id: str, video_path: str) -> None:
@@ -62,6 +94,13 @@ class AnalysisService:
                 }
             )
             self._store[analysis_id] = completed
+            if self._use_supabase:
+                try:
+                    updates = completed.model_dump()
+                    updates["updated_at"] = completed.updated_at.isoformat()
+                    supabase_client.update_analysis(analysis_id, updates)
+                except Exception:
+                    pass
         except Exception as exc:
             failed = analysis.model_copy(
                 update={
@@ -71,6 +110,13 @@ class AnalysisService:
                 }
             )
             self._store[analysis_id] = failed
+            if self._use_supabase:
+                try:
+                    updates = failed.model_dump()
+                    updates["updated_at"] = failed.updated_at.isoformat()
+                    supabase_client.update_analysis(analysis_id, updates)
+                except Exception:
+                    pass
         finally:
             try:
                 Path(video_path).unlink(missing_ok=True)
