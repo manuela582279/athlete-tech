@@ -389,7 +389,7 @@ export default function Sessions() {
                           <button
                             className="btn-icon"
                             title="Ver Análise IA"
-                            onClick={() => navigate("/analises")}
+                            onClick={() => navigate("/biomecanica-lab")}
                           >
                             <i
                               className="bi bi-cpu-fill"

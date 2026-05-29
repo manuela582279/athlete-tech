@@ -394,7 +394,7 @@ export default function Dashboard() {
               <button
                 className="btn-at-outline"
                 style={{ fontSize: "0.75rem", padding: "0.3rem 0.7rem" }}
-                onClick={() => navigate("/analises")}
+                onClick={() => navigate("/biomecanica-lab")}
               >
                 Ver todas <i className="bi bi-arrow-right" />
               </button>
@@ -411,7 +411,7 @@ export default function Dashboard() {
                     gap: "1rem",
                     cursor: "pointer",
                   }}
-                  onClick={() => navigate(`/analises/${a.id}`)}
+                  onClick={() => navigate(`/biomecanica-lab`)}
                 >
                   <div className="avatar">
                     {a.athleteName
