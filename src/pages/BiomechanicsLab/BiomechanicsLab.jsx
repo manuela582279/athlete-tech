@@ -391,25 +391,50 @@ export default function BiomechanicsLab() {
 								</div>
 							)}
 
-							{/* Estadísticas do Vídeo */}
-							{activeAnalysis?.frame_summary && (
+							{/* Estatísticas do Atleta */}
+							{activeAnalysis?.ai_feedback?.statistics && (
 								<div className="at-card p-3">
-									<h5 className="text-white mb-2">
-										<i className="bi bi-graph-up me-2" /> Estatísticas do Vídeo
+									<h5 className="text-white mb-3">
+										<i className="bi bi-person-check me-2" /> Estatísticas do Atleta
 									</h5>
-									<div className="row g-2 small">
-										<div className="col-6">
-											<div style={{ color: "#9ab4d6" }}>Frames Processados: <span style={{ color: "#39ffb6", fontWeight: 600 }}>{activeAnalysis.frame_summary.processed_frames}/{activeAnalysis.frame_summary.total_frames}</span></div>
+									<div className="row g-2">
+										<div className="col-md-6">
+											<div className="p-2" style={{ background: "rgba(255,255,255,0.05)", borderRadius: "6px", borderLeft: "3px solid #00e5ff" }}>
+												<div style={{ color: "#91a7c6", fontSize: "0.8rem" }}>Estabilidade</div>
+												<div className={styles.metricValue} style={{ marginTop: "0.3rem", color: activeAnalysis.ai_feedback.statistics.average_stability > 75 ? "#39ffb6" : activeAnalysis.ai_feedback.statistics.average_stability > 50 ? "#ffd600" : "#ff3860" }}>
+													{safeNumber(activeAnalysis.ai_feedback.statistics.average_stability, 0)}%
+												</div>
+											</div>
 										</div>
-										<div className="col-6">
-											<div style={{ color: "#9ab4d6" }}>FPS: <span style={{ color: "#39ffb6", fontWeight: 600 }}>{activeAnalysis.frame_summary.fps}</span></div>
+										<div className="col-md-6">
+											<div className="p-2" style={{ background: "rgba(255,255,255,0.05)", borderRadius: "6px", borderLeft: "3px solid #ffd600" }}>
+												<div style={{ color: "#91a7c6", fontSize: "0.8rem" }}>Consistência</div>
+												<div className={styles.metricValue} style={{ marginTop: "0.3rem", color: activeAnalysis.ai_feedback.statistics.consistency_score > 75 ? "#39ffb6" : activeAnalysis.ai_feedback.statistics.consistency_score > 50 ? "#ffd600" : "#ff3860" }}>
+													{safeNumber(activeAnalysis.ai_feedback.statistics.consistency_score, 0)}%
+												</div>
+											</div>
 										</div>
-										<div className="col-6">
-											<div style={{ color: "#9ab4d6" }}>Duração: <span style={{ color: "#39ffb6", fontWeight: 600 }}>{activeAnalysis.frame_summary.duration_seconds}s</span></div>
+										<div className="col-md-6">
+											<div className="p-2" style={{ background: "rgba(255,255,255,0.05)", borderRadius: "6px", borderLeft: "3px solid #ff3860" }}>
+												<div style={{ color: "#91a7c6", fontSize: "0.8rem" }}>Assimetria</div>
+												<div className={styles.metricValue} style={{ marginTop: "0.3rem", color: activeAnalysis.ai_feedback.statistics.asymmetry_level < 25 ? "#39ffb6" : activeAnalysis.ai_feedback.statistics.asymmetry_level < 50 ? "#ffd600" : "#ff3860" }}>
+													{safeNumber(activeAnalysis.ai_feedback.statistics.asymmetry_level, 0)}%
+												</div>
+											</div>
 										</div>
-										<div className="col-6">
-											<div style={{ color: "#9ab4d6" }}>Taxa Processamento: <span style={{ color: "#39ffb6", fontWeight: 600 }}>{activeAnalysis.frame_summary.processed_frames > 0 ? ((activeAnalysis.frame_summary.processed_frames / activeAnalysis.frame_summary.total_frames) * 100).toFixed(1) : 0}%</span></div>
+										<div className="col-md-6">
+											<div className="p-2" style={{ background: "rgba(255,255,255,0.05)", borderRadius: "6px", borderLeft: "3px solid #39ffb6" }}>
+												<div style={{ color: "#91a7c6", fontSize: "0.8rem" }}>Tendência Fadiga</div>
+												<div className={styles.metricValue} style={{ marginTop: "0.3rem", color: activeAnalysis.ai_feedback.statistics.fatigue_tendency < 30 ? "#39ffb6" : activeAnalysis.ai_feedback.statistics.fatigue_tendency < 60 ? "#ffd600" : "#ff3860" }}>
+													{safeNumber(activeAnalysis.ai_feedback.statistics.fatigue_tendency, 0)}%
+												</div>
+											</div>
 										</div>
+									</div>
+									<div style={{ marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+										<p style={{ color: "#9ab4d6", fontSize: "0.82rem", marginBottom: 0 }}>
+											<strong>Interpretação:</strong> Estes índices refletem o desempenho do atleta durante o movimento capturado. Estabilidade alta significa controle corporal consistente. Consistência indica regularidade na execução. Assimetria baixa mostra equilibrio entre lados esquerdo/direito. Fadiga baixa indica ausência de sinais de cansaço.
+										</p>
 									</div>
 								</div>
 							)}
