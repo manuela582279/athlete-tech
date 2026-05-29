@@ -262,11 +262,157 @@ export default function BiomechanicsLab() {
 							<span>A analise ainda esta {formatStatus(activeAnalysis.status).toLowerCase()}.</span>
 						</div>
 					) : (
-						<div className={styles.resultGrid}>
-							<div className="at-card p-3">
-								<div className={styles.metricLabel}>Score Tecnico</div>
-								<div className={styles.metricValue}>{safeNumber(activeAnalysis?.biomechanics?.technical_score, 0)}</div>
+						<div className="space-y-3">
+							{/* Score Principal */}
+							<div className="row g-2">
+								<div className="col-md-3">
+									<div className="at-card p-3 text-center">
+										<div className={styles.metricLabel}>Score Tecnico Geral</div>
+										<div className={styles.metricValue} style={{ color: activeAnalysis?.biomechanics?.technical_score > 80 ? "#39ffb6" : activeAnalysis?.biomechanics?.technical_score > 60 ? "#ffd600" : "#ff3860" }}>
+											{safeNumber(activeAnalysis?.biomechanics?.technical_score, 0)}
+										</div>
+									</div>
+								</div>
+								<div className="col-md-3">
+									<div className="at-card p-3 text-center">
+										<div className={styles.metricLabel}>Estabilidade Geral</div>
+										<div className={styles.metricValue}>
+											{safeNumber(activeAnalysis?.ai_feedback?.statistics?.average_stability, 0)}
+										</div>
+									</div>
+								</div>
+								<div className="col-md-3">
+									<div className="at-card p-3 text-center">
+										<div className={styles.metricLabel}>Assimetria Detectada</div>
+										<div className={styles.metricValue}>
+											{safeNumber(activeAnalysis?.ai_feedback?.statistics?.asymmetry_level, 0)}%
+										</div>
+									</div>
+								</div>
+								<div className="col-md-3">
+									<div className="at-card p-3 text-center">
+										<div className={styles.metricLabel}>Tendência Fadiga</div>
+										<div className={styles.metricValue}>
+											{safeNumber(activeAnalysis?.ai_feedback?.statistics?.fatigue_tendency, 0)}%
+										</div>
+									</div>
+								</div>
 							</div>
+
+							{/* Resumo Executivo */}
+							{activeAnalysis?.ai_feedback?.summary && (
+								<div className="at-alert info">
+									<i className="bi bi-lightbulb-fill me-2" />
+									<strong>Resumo:</strong> {activeAnalysis.ai_feedback.summary}
+								</div>
+							)}
+
+							{/* Feedback Técnico */}
+							{activeAnalysis?.ai_feedback?.technical_feedback?.length > 0 && (
+								<div className="at-card p-3">
+									<h5 className="text-white mb-2">
+										<i className="bi bi-diagram-3 me-2" /> Análise Técnica Detalhada
+									</h5>
+									<ul className="list-unstyled">
+										{activeAnalysis.ai_feedback.technical_feedback.map((fb, i) => (
+											<li key={i} style={{ paddingLeft: "1.5rem", textIndent: "-1.5rem", marginBottom: "0.8rem", color: "#c8d9f0", fontSize: "0.88rem" }}>
+												<i className="bi bi-check-circle-fill me-2" style={{ color: "#39ffb6" }} />
+												{fb}
+											</li>
+										))}
+									</ul>
+								</div>
+							)}
+
+							{/* Correções de Postura */}
+							{activeAnalysis?.ai_feedback?.posture_corrections?.length > 0 && (
+								<div className="at-card p-3">
+									<h5 className="text-white mb-2">
+										<i className="bi bi-exclamation-triangle-fill me-2" /> Correções de Postura Recomendadas
+									</h5>
+									{activeAnalysis.ai_feedback.posture_corrections.map((correction, i) => (
+										<div key={i} className="p-2 mb-2" style={{ background: "rgba(255,255,255,0.05)", borderLeft: `4px solid ${correction.injury_risk === "alto" ? "#ff3860" : correction.injury_risk === "médio" ? "#ffd600" : "#39ffb6"}`, borderRadius: "4px" }}>
+											<div style={{ color: "#39ffb6", fontWeight: 600, fontSize: "0.9rem" }}>
+												{correction.area} (Prioridade: {correction.priority}/5)
+											</div>
+											<div style={{ color: "#c8d9f0", fontSize: "0.85rem", marginTop: "0.4rem" }}>
+												<strong>Problema:</strong> {correction.issue}
+											</div>
+											<div style={{ color: "#9ab4d6", fontSize: "0.85rem", marginTop: "0.3rem" }}>
+												<strong>Correção:</strong> {correction.correction}
+											</div>
+											<div style={{ fontSize: "0.75rem", marginTop: "0.3rem", color: correction.injury_risk === "alto" ? "#ff8080" : correction.injury_risk === "médio" ? "#ffd633" : "#80ff80" }}>
+												<strong>⚠ Risco de lesão:</strong> {correction.injury_risk.toUpperCase()}
+											</div>
+										</div>
+									))}
+								</div>
+							)}
+
+							{/* Sugestões de Melhoria */}
+							{activeAnalysis?.ai_feedback?.improvement_suggestions?.length > 0 && (
+								<div className="at-card p-3">
+									<h5 className="text-white mb-2">
+										<i className="bi bi-arrow-up-circle-fill me-2" /> Sugestões de Melhoria
+									</h5>
+									<ul className="list-unstyled">
+										{activeAnalysis.ai_feedback.improvement_suggestions.map((sug, i) => (
+											<li key={i} style={{ paddingLeft: "1.5rem", textIndent: "-1.5rem", marginBottom: "0.8rem", color: "#c8d9f0", fontSize: "0.88rem" }}>
+												<i className="bi bi-play-circle-fill me-2" style={{ color: "#00e5ff" }} />
+												{sug}
+											</li>
+										))}
+									</ul>
+								</div>
+							)}
+
+							{/* Prevenção de Lesões */}
+							{activeAnalysis?.ai_feedback?.injury_prevention_tips?.length > 0 && (
+								<div className="at-card p-3" style={{ borderLeft: "4px solid #ff3860" }}>
+									<h5 className="text-white mb-2">
+										<i className="bi bi-shield-exclamation me-2" style={{ color: "#ff3860" }} /> Dicas de Prevenção de Lesões
+									</h5>
+									<ul className="list-unstyled">
+										{activeAnalysis.ai_feedback.injury_prevention_tips.map((tip, i) => (
+											<li key={i} style={{ paddingLeft: "1.5rem", textIndent: "-1.5rem", marginBottom: "0.6rem", color: "#ffc8d9", fontSize: "0.85rem" }}>
+												<i className="bi bi-heartbeat me-2" style={{ color: "#ff6b9d" }} />
+												{tip}
+											</li>
+										))}
+									</ul>
+								</div>
+							)}
+
+							{/* Avaliação Geral */}
+							{activeAnalysis?.ai_feedback?.overall_assessment && (
+								<div className="at-alert warning">
+									<i className="bi bi-flag-fill me-2" />
+									<strong>Recomendação Final:</strong> {activeAnalysis.ai_feedback.overall_assessment}
+								</div>
+							)}
+
+							{/* Estadísticas do Vídeo */}
+							{activeAnalysis?.frame_summary && (
+								<div className="at-card p-3">
+									<h5 className="text-white mb-2">
+										<i className="bi bi-graph-up me-2" /> Estatísticas do Vídeo
+									</h5>
+									<div className="row g-2 small">
+										<div className="col-6">
+											<div style={{ color: "#9ab4d6" }}>Frames Processados: <span style={{ color: "#39ffb6", fontWeight: 600 }}>{activeAnalysis.frame_summary.processed_frames}/{activeAnalysis.frame_summary.total_frames}</span></div>
+										</div>
+										<div className="col-6">
+											<div style={{ color: "#9ab4d6" }}>FPS: <span style={{ color: "#39ffb6", fontWeight: 600 }}>{activeAnalysis.frame_summary.fps}</span></div>
+										</div>
+										<div className="col-6">
+											<div style={{ color: "#9ab4d6" }}>Duração: <span style={{ color: "#39ffb6", fontWeight: 600 }}>{activeAnalysis.frame_summary.duration_seconds}s</span></div>
+										</div>
+										<div className="col-6">
+											<div style={{ color: "#9ab4d6" }}>Taxa Processamento: <span style={{ color: "#39ffb6", fontWeight: 600 }}>{activeAnalysis.frame_summary.processed_frames > 0 ? ((activeAnalysis.frame_summary.processed_frames / activeAnalysis.frame_summary.total_frames) * 100).toFixed(1) : 0}%</span></div>
+										</div>
+									</div>
+								</div>
+							)}
 						</div>
 					)}
 				</motion.section>

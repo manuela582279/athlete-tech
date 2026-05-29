@@ -22,10 +22,30 @@ class FrameSummary(BaseModel):
     duration_seconds: float
 
 
+class MovementStatistics(BaseModel):
+    average_stability: float = Field(..., description="Estabilidade média da movimentação 0-100")
+    asymmetry_level: float = Field(..., description="Nível de assimetria 0-100, menor é melhor")
+    consistency_score: float = Field(..., description="Consistência do padrão motor 0-100")
+    fatigue_tendency: float = Field(..., description="Tendência de fadiga detectada 0-100")
+    symmetry_notes: list[str] = Field(default_factory=list)
+
+
+class PostureCorrection(BaseModel):
+    area: str = Field(..., description="Área do corpo a corrigir")
+    issue: str = Field(..., description="Problema identificado")
+    correction: str = Field(..., description="Correção recomendada")
+    injury_risk: str = Field(..., description="Risco de lesão: baixo/médio/alto")
+    priority: int = Field(..., description="Prioridade 1-5, onde 5 é mais crítico")
+
+
 class InsightPayload(BaseModel):
     summary: str
     technical_feedback: list[str]
     improvement_suggestions: list[str]
+    posture_corrections: list[PostureCorrection] = Field(default_factory=list)
+    statistics: Optional[MovementStatistics] = None
+    injury_prevention_tips: list[str] = Field(default_factory=list)
+    overall_assessment: str = Field(default="")
 
 
 class AnalysisResult(BaseModel):
