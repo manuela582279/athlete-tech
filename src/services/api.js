@@ -1,4 +1,5 @@
 import axios from "axios";
+import { biomechanicsService as realBiomechanicsService } from "./biomechanicsAI";
 
 // Base URL — swap to real C# API when ready
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
@@ -20,6 +21,57 @@ api.interceptors.request.use((config) => {
 //  FAKE DATA — substituir pelos endpoints reais
 // ─────────────────────────────────────────────
 const delay = (ms = 500) => new Promise((r) => setTimeout(r, ms));
+
+const resolveAthlete = (athleteId) =>
+  ATHLETES.find((athlete) => athlete.id === Number(athleteId));
+
+const normalizeAnalysisRecord = (record) => {
+  const biomechanics = record.biomechanics || {};
+  const aiFeedback = record.ai_feedback || {};
+  const frameSummary = record.frame_summary || {};
+  const athlete = resolveAthlete(record.athlete_id ?? record.athleteId);
+
+  const postureScore = Math.round(
+    biomechanics.body_alignment_score ?? biomechanics.technical_score ?? 0,
+  );
+  const techniqueScore = Math.round(biomechanics.technical_score ?? postureScore ?? 0);
+  const balanceScore = Math.round(
+    biomechanics.movement_stability_score ?? biomechanics.hip_stability_index ?? 0,
+  );
+  const overallScore = Math.round(
+    (postureScore + techniqueScore + balanceScore) / 3 || techniqueScore || 0,
+  );
+
+  return {
+    id: record.id,
+    athleteId: record.athlete_id ?? record.athleteId ?? athlete?.id ?? null,
+    athleteName:
+      athlete?.name || record.athlete_name || record.file_name || "Atleta",
+    date: record.created_at || record.date || new Date().toISOString(),
+    type: record.type || "video",
+    sport: athlete?.sport || record.sport || "Biomecânica",
+    postureScore,
+    techniqueScore,
+    balanceScore,
+    overallScore,
+    status: record.status,
+    duration: Math.max(
+      1,
+      Math.round(frameSummary.duration_seconds ?? record.duration ?? 0),
+    ),
+    findings: Array.isArray(aiFeedback.technical_feedback)
+      ? aiFeedback.technical_feedback
+      : [],
+    corrections: Array.isArray(aiFeedback.improvement_suggestions)
+      ? aiFeedback.improvement_suggestions
+      : [],
+    biomechanics,
+    aiFeedback,
+    frameSummary,
+    warnings: record.warnings || [],
+    errorMessage: record.error_message || null,
+  };
+};
 
 const getAthleteSubCategory = (age) => {
   const athleteAge = Number(age);
@@ -662,43 +714,27 @@ export const athleteService = {
 
 export const analysisService = {
   getAll: async (params = {}) => {
-    await delay();
-    let data = [...AI_ANALYSES];
+    const response = await realBiomechanicsService.getAll();
+    const items = Array.isArray(response?.items)
+      ? response.items
+      : Array.isArray(response?.data)
+        ? response.data
+        : [];
+
+    let data = items.map(normalizeAnalysisRecord);
     if (params.athleteId)
       data = data.filter((a) => a.athleteId === Number(params.athleteId));
     if (params.status) data = data.filter((a) => a.status === params.status);
     return { data, total: data.length };
-    // Real: return api.get('/analyses', { params })
   },
 
   getById: async (id) => {
-    await delay(300);
-    const analysis = AI_ANALYSES.find((a) => a.id === Number(id));
-    if (!analysis) throw new Error("Análise não encontrada");
-    return analysis;
-    // Real: return api.get(`/analyses/${id}`)
+    const record = await realBiomechanicsService.getById(id);
+    return normalizeAnalysisRecord(record);
   },
 
   uploadVideo: async (athleteId, file, onProgress) => {
-    await delay(2000);
-    // Simulate upload progress
-    for (let i = 0; i <= 100; i += 10) {
-      await delay(100);
-      onProgress?.(i);
-    }
-    return {
-      analysisId: Date.now(),
-      status: "processing",
-      message: "Vídeo enviado. Análise em processamento.",
-    };
-    // Real:
-    // const formData = new FormData()
-    // formData.append('file', file)
-    // formData.append('athleteId', athleteId)
-    // return api.post('/analyses/upload', formData, {
-    //   headers: { 'Content-Type': 'multipart/form-data' },
-    //   onUploadProgress: (e) => onProgress?.(Math.round(e.loaded * 100 / e.total))
-    // })
+    return realBiomechanicsService.uploadVideo(athleteId, file, onProgress);
   },
 };
 

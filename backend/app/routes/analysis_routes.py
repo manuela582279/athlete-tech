@@ -47,3 +47,9 @@ def get_analysis(analysis_id: str):
         return analysis_service.get_analysis(analysis_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.delete("/cleanup/errors")
+def cleanup_error_analyses():
+    deleted = analysis_service.delete_error_analyses()
+    return {"deleted": deleted}

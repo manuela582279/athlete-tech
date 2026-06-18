@@ -4,3 +4,5 @@ dist
 .env.local
 .DS_Store
 *.log
+backend/.venv/
+backend/tmp_uploads/*.mp4

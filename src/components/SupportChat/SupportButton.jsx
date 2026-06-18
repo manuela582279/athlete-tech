@@ -6,27 +6,51 @@ import styles from './SupportButton.module.css';
 import ChatIcon from "@mui/icons-material/Chat";
 import CloseIcon from "@mui/icons-material/Close";
 
-const socket = io.connect("http://localhost:3001")
-
 const SupportButton = () => {
     const [isOpen, setIsOpen] = useState(false)
+    const [socket, setSocket] = useState(null)
 
     //para usar os dados do user
     const {user} = useAuth()
+
+    // URL configurável via Vite env var VITE_SUPPORT_SOCKET_URL
+    const SOCKET_URL = import.meta.env.VITE_SUPPORT_SOCKET_URL || null
+
+    // Cria conexão apenas quando o widget abre e existe SOCKET_URL
     useEffect(() => {
-    //nome e outros dados
-    if (user) {
+      if (isOpen && !socket && SOCKET_URL) {
+        const s = io.connect(SOCKET_URL)
+        setSocket(s)
+      }
+    }, [isOpen, socket, SOCKET_URL])
+
+    useEffect(() => {
+      if (user && socket) {
         const userName = user.name || user.email || "Usuário Logado";
         socket.emit("set_username", userName);
         console.log(`Conectado ${userName}`)
       }
-    }, [user]); //
+    }, [user, socket]);
+
+    // Cleanup on unmount
+    useEffect(() => {
+      return () => {
+        if (socket) socket.disconnect()
+      }
+    }, [socket])
 
   return (
     <div className={styles.widget_container}>
       {isOpen && (
         <div className={styles.chat_wrapper}>
-            <Chat socket={socket} />
+            {socket ? (
+              <Chat socket={socket} />
+            ) : (
+              <div style={{padding:20}}>
+                <p>Chat de suporte indisponível localmente.</p>
+                <p style={{fontSize:12,color:'#666'}}>Defina a variável de ambiente <strong>VITE_SUPPORT_SOCKET_URL</strong> para habilitar (ex: http://localhost:3001).</p>
+              </div>
+            )}
         </div>
       )}
 

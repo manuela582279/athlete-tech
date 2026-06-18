@@ -45,5 +45,11 @@ class SupabaseClient:
         res = self.client.table("analyses").select("*").order("created_at", desc=True).limit(limit).execute()
         return res.data or []
 
+    def delete_analyses_by_status(self, status: str) -> int:
+        if not self.client:
+            return 0
+        res = self.client.table("analyses").delete().eq("status", status).execute()
+        return len(res.data or [])
+
 
 supabase_client = SupabaseClient()

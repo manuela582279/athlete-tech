@@ -37,6 +37,15 @@ class AnalysisService:
 
         return sorted(self._store.values(), key=lambda item: item.created_at, reverse=True)
 
+    def delete_error_analyses(self) -> int:
+        if self._use_supabase:
+            return supabase_client.delete_analyses_by_status("error")
+
+        error_ids = [analysis_id for analysis_id, item in self._store.items() if item.status == "error"]
+        for analysis_id in error_ids:
+            self._store.pop(analysis_id, None)
+        return len(error_ids)
+
     def get_analysis(self, analysis_id: str) -> AnalysisResult:
         if self._use_supabase:
             row = supabase_client.get_analysis(analysis_id)

@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { athleteService, analysisService } from "../../services/api";
+import { athleteService } from "../../services/api";
+import { biomechanicsService } from "../../services/biomechanicsAI";
 
 export default function UploadAnalysis() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function UploadAnalysis() {
   const [uploading, setUploading] = useState(false);
   const [done, setDone] = useState(false);
   const [drag, setDrag] = useState(false);
+  const [error, setError] = useState("");
   const isAmateur = user?.role === "amateur";
   const defaultAthleteId = user?.athleteId ? String(user.athleteId) : "";
 
@@ -29,16 +31,32 @@ export default function UploadAnalysis() {
   }, [isAmateur, defaultAthleteId]);
 
   const handleFile = (f) => {
+    setError("");
     if (f && f.type.startsWith("video/")) setFile(f);
   };
 
   const handleSubmit = async () => {
-    if (!selectedAthlete || (mode === "upload" && !file)) return;
+    if (!selectedAthlete || mode !== "upload" || !file) {
+      if (mode === "live") {
+        setError("A captura ao vivo ainda nao esta disponivel no web.");
+      }
+      return;
+    }
+
     setUploading(true);
     setProgress(0);
-    await analysisService.uploadVideo(selectedAthlete, file, setProgress);
-    setUploading(false);
-    setDone(true);
+    setError("");
+
+    try {
+      await biomechanicsService.uploadVideo(selectedAthlete, file, setProgress);
+      setDone(true);
+    } catch {
+      setError(
+        "Falha ao enviar o video. Verifique se o backend FastAPI local esta ativo.",
+      );
+    } finally {
+      setUploading(false);
+    }
   };
 
   const athlete = athletes.find((a) => a.id === Number(selectedAthlete));
@@ -154,7 +172,10 @@ export default function UploadAnalysis() {
                 ].map((m) => (
                   <div className="col-6" key={m.key}>
                     <div
-                      onClick={() => setMode(m.key)}
+                      onClick={() => {
+                        setMode(m.key);
+                        setError("");
+                      }}
                       style={{
                         padding: "1.25rem",
                         borderRadius: 12,
@@ -464,18 +485,26 @@ export default function UploadAnalysis() {
               </div>
             </div>
           ) : (
-            <button
-              className="btn-at-primary w-100"
-              style={{
-                justifyContent: "center",
-                padding: "0.85rem",
-                fontSize: "1rem",
-              }}
-              disabled={!selectedAthlete || (mode === "upload" && !file)}
-              onClick={handleSubmit}
-            >
-              <i className="bi bi-cpu-fill" /> Iniciar Análise IA
-            </button>
+            <div>
+              <button
+                className="btn-at-primary w-100"
+                style={{
+                  justifyContent: "center",
+                  padding: "0.85rem",
+                  fontSize: "1rem",
+                }}
+                disabled={!selectedAthlete || mode !== "upload" || !file}
+                onClick={handleSubmit}
+              >
+                <i className="bi bi-cpu-fill" /> Iniciar Análise IA
+              </button>
+              {error && (
+                <div className="at-alert danger mt-3">
+                  <i className="bi bi-exclamation-triangle-fill" />
+                  <span>{error}</span>
+                </div>
+              )}
+            </div>
           )}
         </div>
 
