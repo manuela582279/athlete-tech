@@ -65,9 +65,26 @@ export default function AthleteDetail() {
             <div className="col-auto">
               <div
                 className="avatar lg"
-                style={{ width: 72, height: 72, fontSize: "1.5rem" }}
+                style={{
+                  width: 72,
+                  height: 72,
+                  fontSize: "1.5rem",
+                  overflow: "hidden",
+                }}
               >
-                {athlete.avatar}
+                {athlete.photo ? (
+                  <img
+                    src={athlete.photo}
+                    alt={athlete.name}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                    }}
+                  />
+                ) : (
+                  athlete.avatar
+                )}
               </div>
             </div>
             <div className="col">

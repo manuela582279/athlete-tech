@@ -106,13 +106,19 @@ export default function App() {
           <Route
             path="atletas"
             element={
-              <RoleRoute allow={["professional"]} element={<Athletes />} />
+              <RoleRoute
+                allow={["professional", "medical-committee"]}
+                element={<Athletes />}
+              />
             }
           />
           <Route
             path="atletas/:id"
             element={
-              <RoleRoute allow={["professional"]} element={<AthleteDetail />} />
+              <RoleRoute
+                allow={["professional", "medical-committee"]}
+                element={<AthleteDetail />}
+              />
             }
           />
           

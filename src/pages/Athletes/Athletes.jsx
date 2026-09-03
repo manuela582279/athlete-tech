@@ -22,8 +22,12 @@ export default function Athletes() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [showModal, setShowModal] = useState(false);
+  const [editingAthleteId, setEditingAthleteId] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState("");
+  const [photoInputKey, setPhotoInputKey] = useState(0);
   const [form, setForm] = useState({
     name: "",
+    photo: "",
     sport: "",
     age: "",
     weight: "",
@@ -44,33 +48,121 @@ export default function Athletes() {
     load();
   }, [search, filter]);
 
-  const handleCreate = async () => {
-    if (
-      Number(form.age) < 0 ||
-      Number(form.weight) < 0 ||
-      Number(form.height) < 0
-    ) {
-      return;
-    }
-
-    setSaving(true);
-    await athleteService.create({
-      ...form,
-      age: +form.age,
-      weight: +form.weight,
-      height: +form.height,
-      status: "active",
-    });
-    setSaving(false);
-    setShowModal(false);
+  const resetForm = () => {
     setForm({
       name: "",
+      photo: "",
       sport: "",
       age: "",
       weight: "",
       height: "",
       plan: "Basic",
     });
+    setPhotoPreview("");
+    setPhotoInputKey((prev) => prev + 1);
+    setEditingAthleteId(null);
+  };
+
+  const openCreateModal = () => {
+    resetForm();
+    setShowModal(true);
+  };
+
+  const openEditModal = (athlete) => {
+    setEditingAthleteId(athlete.id);
+    setForm({
+      name: athlete.name || "",
+      photo: athlete.photo || "",
+      sport: athlete.sport || "",
+      age: athlete.age?.toString() || "",
+      weight: athlete.weight?.toString() || "",
+      height: athlete.height?.toString() || "",
+      plan: athlete.plan || "Basic",
+    });
+    setPhotoPreview(athlete.photo || "");
+    setShowModal(true);
+  };
+
+  const handlePhotoChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setPhotoPreview("");
+      setForm((prev) => ({ ...prev, photo: "" }));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      setPhotoPreview(result);
+      setForm((prev) => ({ ...prev, photo: result }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleClearPhoto = () => {
+    setPhotoPreview("");
+    setForm((prev) => ({ ...prev, photo: "" }));
+    setPhotoInputKey((prev) => prev + 1);
+  };
+
+  const handleCreate = async () => {
+    const payload = {
+      ...form,
+      age: +form.age,
+      weight: +form.weight,
+      height: +form.height,
+      status: "active",
+    };
+
+    if (
+      Number(payload.age) < 0 ||
+      Number(payload.weight) < 0 ||
+      Number(payload.height) < 0
+    ) {
+      return;
+    }
+
+    setSaving(true);
+    await athleteService.create(payload);
+    setSaving(false);
+    setShowModal(false);
+    resetForm();
+    load();
+  };
+
+  const handleUpdate = async () => {
+    const payload = {
+      ...form,
+      age: +form.age,
+      weight: +form.weight,
+      height: +form.height,
+    };
+
+    if (
+      Number(payload.age) < 0 ||
+      Number(payload.weight) < 0 ||
+      Number(payload.height) < 0
+    ) {
+      return;
+    }
+
+    setSaving(true);
+    await athleteService.update(editingAthleteId, payload);
+    setSaving(false);
+    setShowModal(false);
+    resetForm();
+    load();
+  };
+
+  const handleDelete = async (athlete) => {
+    const confirmed = window.confirm(
+      `Excluir o atleta ${athlete.name}? Essa ação não pode ser desfeita.`,
+    );
+
+    if (!confirmed) return;
+
+    await athleteService.delete(athlete.id);
     load();
   };
 
@@ -82,7 +174,7 @@ export default function Athletes() {
             <h1>Atletas</h1>
             <p>Gerencie os perfis e acompanhe a evolução de cada atleta</p>
           </div>
-          <button className="btn-at-primary" onClick={() => setShowModal(true)}>
+          <button className="btn-at-primary" onClick={openCreateModal}>
             <i className="bi bi-plus-lg" /> Novo Atleta
           </button>
         </div>
@@ -162,7 +254,7 @@ export default function Athletes() {
                     <th>Sessões</th>
                     <th>Score IA</th>
                     <th>Status</th>
-                    <th></th>
+                    <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -182,7 +274,24 @@ export default function Athletes() {
                               gap: "0.75rem",
                             }}
                           >
-                            <div className="avatar">{a.avatar}</div>
+                            <div
+                              className="avatar"
+                              style={{ overflow: "hidden" }}
+                            >
+                              {a.photo ? (
+                                <img
+                                  src={a.photo}
+                                  alt={a.name}
+                                  style={{
+                                    width: "100%",
+                                    height: "100%",
+                                    objectFit: "cover",
+                                  }}
+                                />
+                              ) : (
+                                a.avatar
+                              )}
+                            </div>
                             <div>
                               <div
                                 style={{
@@ -244,15 +353,41 @@ export default function Athletes() {
                           <span className={`at-badge ${sCls}`}>{sLabel}</span>
                         </td>
                         <td>
-                          <button
-                            className="btn-icon"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(`/atletas/${a.id}`);
-                            }}
-                          >
-                            <i className="bi bi-arrow-right" />
-                          </button>
+                          <div style={{ display: "flex", gap: "0.35rem" }}>
+                            <button
+                              className="btn-icon"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEditModal(a);
+                              }}
+                              title="Editar atleta"
+                              aria-label="Editar atleta"
+                            >
+                              <i className="bi bi-pencil-square" />
+                            </button>
+                            <button
+                              className="btn-icon"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDelete(a);
+                              }}
+                              title="Excluir atleta"
+                              aria-label="Excluir atleta"
+                            >
+                              <i className="bi bi-trash3" />
+                            </button>
+                            <button
+                              className="btn-icon"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/atletas/${a.id}`);
+                              }}
+                              title="Ver detalhes"
+                              aria-label="Ver detalhes"
+                            >
+                              <i className="bi bi-arrow-right" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -307,17 +442,88 @@ export default function Athletes() {
                     className="bi bi-person-plus-fill me-2"
                     style={{ color: "var(--at-primary)" }}
                   />
-                  Novo Atleta
+                  {editingAthleteId ? "Editar Atleta" : "Novo Atleta"}
                 </h5>
                 <button
                   className="btn-icon"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => {
+                    setShowModal(false);
+                    resetForm();
+                  }}
                 >
                   <i className="bi bi-x-lg" />
                 </button>
               </div>
               <div className="modal-body" style={{ padding: "1.5rem" }}>
                 <div className="row g-3">
+                  <div className="col-12">
+                    <label
+                      style={{
+                        fontSize: "0.75rem",
+                        color: "var(--at-muted)",
+                        fontWeight: 600,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        marginBottom: "0.4rem",
+                        display: "block",
+                      }}
+                    >
+                      Foto do Atleta
+                    </label>
+                    <input
+                      key={photoInputKey}
+                      className="at-input"
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoChange}
+                    />
+                    <div
+                      style={{
+                        marginTop: "0.75rem",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                      }}
+                    >
+                      <div
+                        className="avatar"
+                        style={{
+                          width: 56,
+                          height: 56,
+                          overflow: "hidden",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {photoPreview ? (
+                          <img
+                            src={photoPreview}
+                            alt="Prévia do atleta"
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                            }}
+                          />
+                        ) : (
+                          <span style={{ fontSize: "0.78rem" }}>Foto</span>
+                        )}
+                      </div>
+                      <span style={{ color: "var(--at-muted)", fontSize: "0.82rem" }}>
+                        Envie uma imagem para identificar o atleta no perfil.
+                      </span>
+                    </div>
+                    <div style={{ marginTop: "0.6rem" }}>
+                      <button
+                        type="button"
+                        className="btn-at-outline"
+                        onClick={handleClearPhoto}
+                        disabled={!photoPreview && !form.photo}
+                        style={{ fontSize: "0.8rem" }}
+                      >
+                        <i className="bi bi-trash3 me-2" /> Remover foto
+                      </button>
+                    </div>
+                  </div>
                   {[
                     {
                       label: "Nome Completo",
@@ -404,13 +610,16 @@ export default function Athletes() {
               >
                 <button
                   className="btn-at-outline"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => {
+                    setShowModal(false);
+                    resetForm();
+                  }}
                 >
                   Cancelar
                 </button>
                 <button
                   className="btn-at-primary"
-                  onClick={handleCreate}
+                  onClick={editingAthleteId ? handleUpdate : handleCreate}
                   disabled={saving || !form.name || !form.sport}
                 >
                   {saving ? (
@@ -420,7 +629,8 @@ export default function Athletes() {
                     </>
                   ) : (
                     <>
-                      <i className="bi bi-check-lg" /> Cadastrar
+                      <i className="bi bi-check-lg" />
+                      {editingAthleteId ? " Salvar alterações" : " Cadastrar"}
                     </>
                   )}
                 </button>

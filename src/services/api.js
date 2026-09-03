@@ -32,7 +32,11 @@ const getAthleteSubCategory = (age) => {
   return "Adulto";
 };
 
-const ATHLETES = [
+const ATHLETES_STORAGE_KEY = "athlete-tech-athletes";
+
+const cloneAthletes = (list) => list.map((athlete) => ({ ...athlete }));
+
+const DEFAULT_ATHLETES = [
   {
     id: 1,
     name: "Lucas Ferreira",
@@ -146,6 +150,28 @@ const ATHLETES = [
     overallScore: 65,
   },
 ];
+
+const loadAthletes = () => {
+  try {
+    const saved = window.localStorage.getItem(ATHLETES_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Fallback to seeded data if storage is unavailable or corrupted.
+  }
+
+  return cloneAthletes(DEFAULT_ATHLETES);
+};
+
+const saveAthletes = (list) => {
+  window.localStorage.setItem(ATHLETES_STORAGE_KEY, JSON.stringify(list));
+};
+
+let ATHLETES = loadAthletes();
 
 const AI_ANALYSES = [
   {
@@ -643,18 +669,43 @@ export const athleteService = {
         .slice(0, 2)
         .toUpperCase(),
     };
+    ATHLETES.unshift(newAthlete);
+      saveAthletes(ATHLETES);
     return newAthlete;
     // Real: return api.post('/athletes', data)
   },
 
   update: async (id, data) => {
     await delay();
-    return { id, ...data };
+    const index = ATHLETES.findIndex((a) => a.id === Number(id));
+    if (index === -1) throw new Error("Atleta não encontrado");
+
+    const updatedAthlete = {
+      ...ATHLETES[index],
+      ...data,
+      id: ATHLETES[index].id,
+      avatar: data.name
+        ? data.name
+            .split(" ")
+            .map((n) => n[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase()
+        : ATHLETES[index].avatar,
+    };
+
+    ATHLETES[index] = updatedAthlete;
+    saveAthletes(ATHLETES);
+    return updatedAthlete;
     // Real: return api.put(`/athletes/${id}`, data)
   },
 
   delete: async (id) => {
     await delay();
+    const index = ATHLETES.findIndex((a) => a.id === Number(id));
+    if (index === -1) throw new Error("Atleta não encontrado");
+    ATHLETES.splice(index, 1);
+    saveAthletes(ATHLETES);
     return { success: true };
     // Real: return api.delete(`/athletes/${id}`)
   },
