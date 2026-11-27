@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { athleteService, analysisService } from "../../services/api";
+import AthleteAvatar from "../../components/AthleteAvatar";
 
 export default function UploadAnalysis() {
   const navigate = useNavigate();
@@ -241,7 +242,11 @@ export default function UploadAnalysis() {
                       border: "1px solid var(--at-border)",
                     }}
                   >
-                    <div className="avatar">{athlete.avatar}</div>
+                    <AthleteAvatar
+                      name={athlete.name}
+                      photo={athlete.photo}
+                      initials={athlete.avatar}
+                    />
                     <div>
                       <div
                         style={{

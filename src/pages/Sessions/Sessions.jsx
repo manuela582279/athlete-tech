@@ -1,7 +1,11 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { sessionService } from "../../services/api";
 import ScoreRing from "../../components/ScoreRing";
+import AthleteAvatar from "../../components/AthleteAvatar";
+import RecentVolleyballGames, {
+  isVolleyballSport,
+} from "../../components/RecentVolleyballGames";
 import { useAuth } from "../../context/AuthContext";
 
 const STATUS = {
@@ -10,43 +14,104 @@ const STATUS = {
   scheduled: ["info", "Agendada"],
 };
 
+const EMPTY_SESSION = {
+  date: "",
+  time: "",
+  duration: "",
+  sport: "Vôlei",
+  type: "",
+  category: "treino",
+  athleteId: "",
+  opponent: "",
+  homeAway: "home",
+  scout: {
+    setsWon: 0,
+    setsLost: 0,
+    points: 0,
+    attackPoints: 0,
+    blocks: 0,
+    aces: 0,
+    positiveReceptions: 0,
+    digs: 0,
+    attackErrors: 0,
+    serveErrors: 0,
+  },
+};
+
+const SCOUT_FIELDS = [
+  ["Pontos", "points"],
+  ["Ataques vencedores", "attackPoints"],
+  ["Bloqueios", "blocks"],
+  ["Aces", "aces"],
+  ["Recepções positivas", "positiveReceptions"],
+  ["Defesas", "digs"],
+  ["Erros de ataque", "attackErrors"],
+  ["Erros de saque", "serveErrors"],
+];
+
 export default function Sessions() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
+  const isAthlete =
+    user?.role === "amateur" || user?.role === "professional-athlete";
   const [sessions, setSessions] = useState([]);
+  const [allSessions, setAllSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("");
   const [showNewSessionForm, setShowNewSessionForm] = useState(false);
   const [newSession, setNewSession] = useState({
-    date: "",
-    time: "",
-    duration: "",
-    sport: "",
-    type: "",
-    athleteId: user?.role === "amateur" ? user?.athleteId : "",
+    ...EMPTY_SESSION,
+    athleteId: isAthlete ? user?.athleteId : "",
   });
 
-  const athleteFilter = user?.role === "amateur" ? user?.athleteId : undefined;
+  const athleteFilter = isAthlete ? user?.athleteId : undefined;
+
+  const updateSetCount = (field, rawValue) => {
+    const otherField = field === "setsWon" ? "setsLost" : "setsWon";
+    setNewSession((session) => {
+      const maxAllowed = Math.min(
+        3,
+        5 - Number(session.scout[otherField] || 0),
+      );
+      const value =
+        rawValue === ""
+          ? ""
+          : Math.min(maxAllowed, Math.max(0, Number(rawValue) || 0));
+      return {
+        ...session,
+        scout: { ...session.scout, [field]: value },
+      };
+    });
+  };
+
+  useEffect(() => {
+    if (searchParams.get("novo") !== "jogo") return;
+    setNewSession((session) => ({
+      ...session,
+      category: "jogo",
+      sport: "Vôlei",
+    }));
+    setShowNewSessionForm(true);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const handleSaveSession = async () => {
     try {
       await sessionService.create(newSession);
       setShowNewSessionForm(false);
       setNewSession({
-        date: "",
-        time: "",
-        duration: "",
-        sport: "",
-        type: "",
-        athleteId: user?.role === "amateur" ? user?.athleteId : "",
+        ...EMPTY_SESSION,
+        athleteId: isAthlete ? user?.athleteId : "",
       });
       // Recarregar sessões
       setLoading(true);
-      const r = await sessionService.getAll({
-        status: filter,
-        athleteId: athleteFilter,
-      });
-      setSessions(r.data);
+      const [filteredResponse, allResponse] = await Promise.all([
+        sessionService.getAll({ status: filter, athleteId: athleteFilter }),
+        sessionService.getAll({ athleteId: athleteFilter }),
+      ]);
+      setSessions(filteredResponse.data);
+      setAllSessions(allResponse.data);
       setLoading(false);
     } catch (error) {
       console.error("Erro ao salvar sessão:", error);
@@ -54,12 +119,14 @@ export default function Sessions() {
   };
 
   useEffect(() => {
-    sessionService
-      .getAll({ status: filter, athleteId: athleteFilter })
-      .then((r) => {
-        setSessions(r.data);
-        setLoading(false);
-      });
+    Promise.all([
+      sessionService.getAll({ status: filter, athleteId: athleteFilter }),
+      sessionService.getAll({ athleteId: athleteFilter }),
+    ]).then(([filteredResponse, allResponse]) => {
+      setSessions(filteredResponse.data);
+      setAllSessions(allResponse.data);
+      setLoading(false);
+    });
   }, [filter, athleteFilter]);
 
   return (
@@ -68,7 +135,7 @@ export default function Sessions() {
         <div>
           <h1>Sessões</h1>
           <p>
-            {user?.role === "amateur"
+            {isAthlete
               ? "Seu histórico e agenda de treinos"
               : "Histórico e agenda de treinos com análise IA integrada"}
           </p>
@@ -137,7 +204,9 @@ export default function Sessions() {
                 />
               </div>
               <div className="col-md-6">
-                <label className="form-label">Tipo de Treino</label>
+                <label className="form-label">
+                  {newSession.category === "jogo" ? "Nome do jogo" : "Tipo de treino"}
+                </label>
                 <input
                   type="text"
                   className="form-control"
@@ -147,7 +216,20 @@ export default function Sessions() {
                   }
                 />
               </div>
-              {user?.role !== "amateur" && (
+              <div className="col-md-6">
+                <label className="form-label">Tipo de sessão</label>
+                <select
+                  className="form-select"
+                  value={newSession.category}
+                  onChange={(e) =>
+                    setNewSession({ ...newSession, category: e.target.value })
+                  }
+                >
+                  <option value="treino">Treino</option>
+                  <option value="jogo">Jogo</option>
+                </select>
+              </div>
+              {!isAthlete && (
                 <div className="col-md-6">
                   <label className="form-label">ID do Atleta</label>
                   <input
@@ -162,6 +244,89 @@ export default function Sessions() {
                     }
                   />
                 </div>
+              )}
+              {newSession.category === "jogo" &&
+                isVolleyballSport(newSession.sport) && (
+                <>
+                  <div className="col-12">
+                    <hr />
+                    <h6 className="mb-1">Scout de vôlei</h6>
+                    <p className="text-muted small mb-0">
+                      Preencha o scout individual. Uma partida pode ter no máximo 5 sets.
+                    </p>
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label">Adversário</label>
+                    <input
+                      className="form-control"
+                      value={newSession.opponent}
+                      onChange={(e) =>
+                        setNewSession({ ...newSession, opponent: e.target.value })
+                      }
+                      placeholder="Nome da equipe adversária"
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label">Mando de quadra</label>
+                    <select
+                      className="form-select"
+                      value={newSession.homeAway}
+                      onChange={(e) =>
+                        setNewSession({ ...newSession, homeAway: e.target.value })
+                      }
+                    >
+                      <option value="home">Em casa</option>
+                      <option value="away">Fora de casa</option>
+                    </select>
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label">Sets vencidos</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max={Math.min(
+                        3,
+                        5 - Number(newSession.scout.setsLost || 0),
+                      )}
+                      step="1"
+                      className="form-control"
+                      value={newSession.scout.setsWon}
+                      onChange={(e) => updateSetCount("setsWon", e.target.value)}
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label">Sets perdidos</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max={Math.min(
+                        3,
+                        5 - Number(newSession.scout.setsWon || 0),
+                      )}
+                      step="1"
+                      className="form-control"
+                      value={newSession.scout.setsLost}
+                      onChange={(e) => updateSetCount("setsLost", e.target.value)}
+                    />
+                  </div>
+                  {SCOUT_FIELDS.map(([label, key]) => (
+                    <div className="col-6 col-md-3" key={key}>
+                      <label className="form-label">{label}</label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-control"
+                        value={newSession.scout[key]}
+                        onChange={(e) =>
+                          setNewSession({
+                            ...newSession,
+                            scout: { ...newSession.scout, [key]: e.target.value },
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+                </>
               )}
             </div>
             <div className="d-flex gap-2 mt-3">
@@ -217,6 +382,12 @@ export default function Sessions() {
             </div>
           </div>
         ))}
+      </div>
+
+      <div className="mb-4">
+        <RecentVolleyballGames
+          games={allSessions.filter((session) => session.category === "jogo")}
+        />
       </div>
 
       {/* Filter */}
@@ -302,20 +473,11 @@ export default function Sessions() {
                             gap: "0.65rem",
                           }}
                         >
-                          <div
-                            className="avatar"
-                            style={{
-                              width: 32,
-                              height: 32,
-                              fontSize: "0.72rem",
-                            }}
-                          >
-                            {s.athleteName
-                              .split(" ")
-                              .map((n) => n[0])
-                              .join("")
-                              .slice(0, 2)}
-                          </div>
+                          <AthleteAvatar
+                            name={s.athleteName}
+                            photo={s.athletePhoto}
+                            style={{ width: 32, height: 32, fontSize: "0.72rem" }}
+                          />
                           <span
                             style={{
                               fontWeight: 600,

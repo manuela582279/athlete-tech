@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { athleteService, physicalPreparationService } from "../../services/api";
+import AthleteAvatar from "../../components/AthleteAvatar";
 import { useAuth } from "../../context/AuthContext";
 
 const emptyForm = {
@@ -33,6 +34,9 @@ export default function PreparacaoFisica() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const selectedAthlete = athletes.find(
+    (athlete) => String(athlete.id) === String(form.athleteId),
+  );
 
   const loadData = async () => {
     setLoading(true);
@@ -219,6 +223,16 @@ export default function PreparacaoFisica() {
                     </option>
                   ))}
                 </select>
+                {selectedAthlete && (
+                  <div className="d-flex align-items-center gap-2 mt-2">
+                    <AthleteAvatar
+                      name={selectedAthlete.name}
+                      photo={selectedAthlete.photo}
+                      style={{ width: 32, height: 32 }}
+                    />
+                    <span>{selectedAthlete.name}</span>
+                  </div>
+                )}
               </div>
               <div className="col-md-3">
                 <label className="form-label">Data</label>
@@ -348,7 +362,18 @@ export default function PreparacaoFisica() {
                 ) : (
                   visibleRecords.map((record) => (
                     <tr key={record.id}>
-                      {isTrainer && <td>{record.athleteName || "-"}</td>}
+                      {isTrainer && (
+                        <td>
+                          <div className="d-flex align-items-center gap-2">
+                            <AthleteAvatar
+                              name={record.athleteName}
+                              photo={record.athletePhoto}
+                              style={{ width: 30, height: 30, fontSize: "0.65rem" }}
+                            />
+                            {record.athleteName || "-"}
+                          </div>
+                        </td>
+                      )}
                       <td>{record.date}</td>
                       <td>{record.trainingType || "-"}</td>
                       <td>{record.gameType || "-"}</td>

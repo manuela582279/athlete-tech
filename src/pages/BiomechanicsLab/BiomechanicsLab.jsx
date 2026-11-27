@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { useAuth } from "../../context/AuthContext";
 import { biomechanicsService } from "../../services/biomechanicsAI";
 import { athleteService } from "../../services/api";
+import AthleteAvatar from "../../components/AthleteAvatar";
 import styles from "./BiomechanicsLab.module.css";
 
 const cardAnimation = {
@@ -41,6 +42,9 @@ export default function BiomechanicsLab() {
 	const activeAnalysis = useMemo(
 		() => filteredItems.find((item) => String(item.id) === String(selectedId)) || filteredItems[0],
 		[filteredItems, selectedId],
+	);
+	const selectedAthlete = athletes.find(
+		(athlete) => String(athlete.id) === String(selectedAthleteId),
 	);
 
 	async function refreshItems(selectId) {
@@ -142,6 +146,18 @@ export default function BiomechanicsLab() {
 									<option key={a.id} value={a.id}>{`${a.name} (${a.sport})`}</option>
 								))}
 							</select>
+							{selectedAthlete && (
+								<div className="d-flex align-items-center gap-2 mt-2">
+									<AthleteAvatar
+										name={selectedAthlete.name}
+										photo={selectedAthlete.photo}
+										style={{ width: 32, height: 32 }}
+									/>
+									<span className="text-white">
+										{selectedAthlete.name}
+									</span>
+								</div>
+							)}
 						</div>
 						<div
 							className={`${styles.uploadZone} p-4 text-center`}

@@ -33,123 +33,9 @@ const getAthleteSubCategory = (age) => {
 };
 
 const ATHLETES_STORAGE_KEY = "athlete-tech-athletes";
-
-const cloneAthletes = (list) => list.map((athlete) => ({ ...athlete }));
-
-const DEFAULT_ATHLETES = [
-  {
-    id: 1,
-    name: "Lucas Ferreira",
-    sport: "Futebol",
-    age: 22,
-    weight: 78,
-    height: 181,
-    status: "active",
-    avatar: "LF",
-    plan: "Pro",
-    sessions: 47,
-    lastSession: "2025-07-14",
-    overallScore: 87,
-  },
-  {
-    id: 2,
-    name: "Mariana Costa",
-    sport: "Natação",
-    age: 19,
-    weight: 62,
-    height: 168,
-    status: "active",
-    avatar: "MC",
-    plan: "Elite",
-    sessions: 63,
-    lastSession: "2025-07-15",
-    overallScore: 92,
-  },
-  {
-    id: 3,
-    name: "Rafael Silva",
-    sport: "Basquete",
-    age: 25,
-    weight: 95,
-    height: 198,
-    status: "inactive",
-    avatar: "RS",
-    plan: "Basic",
-    sessions: 12,
-    lastSession: "2025-06-30",
-    overallScore: 71,
-  },
-  {
-    id: 4,
-    name: "Julia Mendes",
-    sport: "Atletismo",
-    age: 21,
-    weight: 55,
-    height: 165,
-    status: "active",
-    avatar: "JM",
-    plan: "Pro",
-    sessions: 88,
-    lastSession: "2025-07-15",
-    overallScore: 95,
-  },
-  {
-    id: 5,
-    name: "Carlos Oliveira",
-    sport: "Vôlei",
-    age: 28,
-    weight: 88,
-    height: 191,
-    status: "pending",
-    avatar: "CO",
-    plan: "Elite",
-    sessions: 31,
-    lastSession: "2025-07-10",
-    overallScore: 79,
-  },
-  {
-    id: 6,
-    name: "Beatriz Santos",
-    sport: "Ginástica",
-    age: 17,
-    weight: 48,
-    height: 158,
-    status: "active",
-    avatar: "BS",
-    plan: "Elite",
-    sessions: 102,
-    lastSession: "2025-07-15",
-    overallScore: 98,
-  },
-  {
-    id: 7,
-    name: "Thiago Ramos",
-    sport: "MMA",
-    age: 30,
-    weight: 83,
-    height: 175,
-    status: "active",
-    avatar: "TR",
-    plan: "Pro",
-    sessions: 55,
-    lastSession: "2025-07-13",
-    overallScore: 82,
-  },
-  {
-    id: 8,
-    name: "Ana Lima",
-    sport: "Tênis",
-    age: 24,
-    weight: 60,
-    height: 170,
-    status: "inactive",
-    avatar: "AL",
-    plan: "Basic",
-    sessions: 8,
-    lastSession: "2025-06-15",
-    overallScore: 65,
-  },
-];
+const PHYSIO_MONITORING_STORAGE_KEY = "athlete-tech-health-records";
+const SESSIONS_STORAGE_KEY = "athlete-tech-sessions";
+const DEMO_ATHLETE_IDS = new Set([1, 2, 3, 4, 5, 6, 7, 8]);
 
 const loadAthletes = () => {
   try {
@@ -157,475 +43,74 @@ const loadAthletes = () => {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed)) {
-        return parsed;
+        const athletes = parsed.filter(
+          (athlete) => !DEMO_ATHLETE_IDS.has(Number(athlete.id)),
+        );
+        if (athletes.length !== parsed.length) {
+          saveAthletes(athletes);
+        }
+        return athletes;
       }
     }
   } catch {
-    // Fallback to seeded data if storage is unavailable or corrupted.
+    // Start with an empty list if storage is unavailable or corrupted.
   }
 
-  return cloneAthletes(DEFAULT_ATHLETES);
+  return [];
 };
 
 const saveAthletes = (list) => {
   window.localStorage.setItem(ATHLETES_STORAGE_KEY, JSON.stringify(list));
 };
 
+const loadPhysioMonitoring = () => {
+  try {
+    const saved = window.localStorage.getItem(PHYSIO_MONITORING_STORAGE_KEY);
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const savePhysioMonitoring = (list) => {
+  window.localStorage.setItem(
+    PHYSIO_MONITORING_STORAGE_KEY,
+    JSON.stringify(list),
+  );
+};
+
+const loadSessions = () => {
+  try {
+    const saved = window.localStorage.getItem(SESSIONS_STORAGE_KEY);
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveSessions = (list) => {
+  window.localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(list));
+};
+
 let ATHLETES = loadAthletes();
 
-const AI_ANALYSES = [
-  {
-    id: 1,
-    athleteId: 1,
-    athleteName: "Lucas Ferreira",
-    date: "2025-07-15T10:30:00",
-    type: "video",
-    sport: "Futebol",
-    postureScore: 84,
-    techniqueScore: 88,
-    balanceScore: 79,
-    overallScore: 84,
-    status: "done",
-    duration: 92,
-    findings: [
-      "Inclinação leve do tronco ao chutar",
-      "Boa estabilidade de quadril",
-      "Melhora na fase de apoio",
-    ],
-    corrections: ["Aumentar extensão do tornozelo", "Alinhar ombros no chute"],
-  },
-  {
-    id: 2,
-    athleteId: 2,
-    athleteName: "Mariana Costa",
-    date: "2025-07-15T09:00:00",
-    type: "live",
-    sport: "Natação",
-    postureScore: 91,
-    techniqueScore: 94,
-    balanceScore: 90,
-    overallScore: 92,
-    status: "done",
-    duration: 145,
-    findings: [
-      "Rotação de quadril eficiente",
-      "Ciclo de braçada bem cadenciado",
-      "Respiração bilateral correta",
-    ],
-    corrections: ["Melhorar fase de puxada no crawl"],
-  },
-  {
-    id: 3,
-    athleteId: 4,
-    athleteName: "Julia Mendes",
-    date: "2025-07-14T16:00:00",
-    type: "video",
-    sport: "Atletismo",
-    postureScore: 97,
-    techniqueScore: 93,
-    balanceScore: 96,
-    overallScore: 95,
-    status: "done",
-    duration: 68,
-    findings: [
-      "Passada simétrica excelente",
-      "Postura ereta na corrida",
-      "Balanço de braços eficiente",
-    ],
-    corrections: [],
-  },
-  {
-    id: 4,
-    athleteId: 5,
-    athleteName: "Carlos Oliveira",
-    date: "2025-07-14T14:30:00",
-    type: "video",
-    sport: "Vôlei",
-    postureScore: 76,
-    techniqueScore: 80,
-    balanceScore: 78,
-    overallScore: 78,
-    status: "done",
-    duration: 110,
-    findings: [
-      "Queda de ombro no saque",
-      "Posição de antecipação adequada",
-      "Bloqueio com braços fechados",
-    ],
-    corrections: [
-      "Corrigir inclinação lateral no saque",
-      "Abrir mais os cotovelos no bloqueio",
-    ],
-  },
-  {
-    id: 5,
-    athleteId: 3,
-    athleteName: "Rafael Silva",
-    date: "2025-07-13T11:00:00",
-    type: "live",
-    sport: "Basquete",
-    postureScore: 69,
-    techniqueScore: 73,
-    balanceScore: 70,
-    overallScore: 71,
-    status: "done",
-    duration: 78,
-    findings: [
-      "Joelhos pouco flexionados no arremesso",
-      "Desequilíbrio na finalização",
-    ],
-    corrections: [
-      "Dobrar mais os joelhos",
-      "Trabalhar postura de base",
-      "Fortalecer core",
-    ],
-  },
-  {
-    id: 6,
-    athleteId: 7,
-    athleteName: "Thiago Ramos",
-    date: "2025-07-12T08:00:00",
-    type: "video",
-    sport: "MMA",
-    postureScore: 82,
-    techniqueScore: 85,
-    balanceScore: 80,
-    overallScore: 82,
-    status: "done",
-    duration: 130,
-    findings: [
-      "Guarda equilibrada",
-      "Rotação de quadril no soco acima da média",
-    ],
-    corrections: ["Baixar guarda após sequências", "Melhorar chute lateral"],
-  },
-  {
-    id: 7,
-    athleteId: 6,
-    athleteName: "Beatriz Santos",
-    date: "2025-07-15T07:30:00",
-    type: "live",
-    sport: "Ginástica",
-    postureScore: 99,
-    techniqueScore: 97,
-    balanceScore: 98,
-    overallScore: 98,
-    status: "processing",
-    duration: 200,
-    findings: [],
-    corrections: [],
-  },
-];
+const getAthleteById = (id) =>
+  ATHLETES.find((athlete) => Number(athlete.id) === Number(id));
 
-const SESSIONS = [
-  {
-    id: 1,
-    athleteId: 1,
-    athleteName: "Lucas Ferreira",
-    sport: "Futebol",
-    date: "2025-07-15",
-    time: "10:30",
-    duration: 90,
-    type: "Treino Técnico",
-    category: "treino",
-    status: "done",
-    aiAnalysis: true,
-    score: 84,
-  },
-  {
-    id: 2,
-    athleteId: 2,
-    athleteName: "Mariana Costa",
-    sport: "Natação",
-    date: "2025-07-15",
-    time: "09:00",
-    duration: 120,
-    type: "Treino de Base",
-    category: "treino",
-    status: "done",
-    aiAnalysis: true,
-    score: 92,
-  },
-  {
-    id: 3,
-    athleteId: 4,
-    athleteName: "Julia Mendes",
-    sport: "Atletismo",
-    date: "2025-07-15",
-    time: "06:00",
-    duration: 60,
-    type: "Treino de Velocidade",
-    category: "treino",
-    status: "done",
-    aiAnalysis: true,
-    score: 95,
-  },
-  {
-    id: 4,
-    athleteId: 6,
-    athleteName: "Beatriz Santos",
-    sport: "Ginástica",
-    date: "2025-07-15",
-    time: "07:30",
-    duration: 180,
-    type: "Treino Artístico",
-    category: "treino",
-    status: "processing",
-    aiAnalysis: true,
-    score: null,
-  },
-  {
-    id: 5,
-    athleteId: 7,
-    athleteName: "Thiago Ramos",
-    sport: "MMA",
-    date: "2025-07-16",
-    time: "08:00",
-    duration: 90,
-    type: "Sparring",
-    category: "treino",
-    status: "scheduled",
-    aiAnalysis: false,
-    score: null,
-  },
-  {
-    id: 6,
-    athleteId: 5,
-    athleteName: "Carlos Oliveira",
-    sport: "Vôlei",
-    date: "2025-07-16",
-    time: "14:00",
-    duration: 120,
-    type: "Treino Tático",
-    category: "treino",
-    status: "scheduled",
-    aiAnalysis: true,
-    score: null,
-  },
-  {
-    id: 7,
-    athleteId: 1,
-    athleteName: "Lucas Ferreira",
-    sport: "Futebol",
-    date: "2025-07-14",
-    time: "19:00",
-    duration: 120,
-    type: "Jogo - Campeonato Estadual",
-    category: "jogo",
-    status: "done",
-    aiAnalysis: true,
-    score: 88,
-  },
-  {
-    id: 8,
-    athleteId: 2,
-    athleteName: "Mariana Costa",
-    sport: "Natação",
-    date: "2025-07-13",
-    time: "10:00",
-    duration: 150,
-    type: "Competição - Campeonato Nacional",
-    category: "jogo",
-    status: "done",
-    aiAnalysis: true,
-    score: 94,
-  },
-  {
-    id: 9,
-    athleteId: 4,
-    athleteName: "Julia Mendes",
-    sport: "Atletismo",
-    date: "2025-07-12",
-    time: "15:00",
-    duration: 45,
-    type: "Competição - 100m",
-    category: "jogo",
-    status: "done",
-    aiAnalysis: true,
-    score: 96,
-  },
-];
+const withAthletePhoto = (record) => ({
+  ...record,
+  athletePhoto: getAthleteById(record.athleteId)?.photo || "",
+});
 
-const PHYSICAL_PREPARATION_SESSIONS = [
-  {
-    id: 1,
-    athleteId: 1,
-    athleteName: "Lucas Ferreira",
-    trainingType: "Força e potência",
-    gameType: "Jogo oficial",
-    effortLevel: 7,
-    date: "2025-07-15",
-  },
-  {
-    id: 2,
-    athleteId: 2,
-    athleteName: "Mariana Costa",
-    trainingType: "Resistência aeróbica",
-    gameType: "Competição regional",
-    effortLevel: 5,
-    date: "2025-07-14",
-  },
-  {
-    id: 3,
-    athleteId: 4,
-    athleteName: "Julia Mendes",
-    trainingType: "Velocidade e reação",
-    gameType: "Prova classificatória",
-    effortLevel: 10,
-    date: "2025-07-12",
-  },
-];
+const AI_ANALYSES = [];
+const SESSIONS = loadSessions();
+const PHYSICAL_PREPARATION_SESSIONS = [];
 
-const PHYSIO_MONITORING = [
-  {
-    id: 1,
-    specialty: "fisioterapia",
-    athleteId: 1,
-    athleteName: "Lucas Ferreira",
-    athleteSub: "Adulto",
-    athleteSport: "Futebol",
-    date: "2025-07-10",
-    time: "09:00",
-    treatment: "Fortalecimento de tornozelo esquerdo",
-    evolution: "Evolução boa, dor reduziu de 6 para 3.",
-    specialistName: "Dra. Camila Rocha",
-    hasMedicalAppointment: true,
-    doctorName: "Dr. Renato Alves",
-  },
-  {
-    id: 2,
-    specialty: "fisioterapia",
-    athleteId: 5,
-    athleteName: "Carlos Oliveira",
-    athleteSub: "Adulto",
-    athleteSport: "Vôlei",
-    date: "2025-07-12",
-    time: "14:30",
-    treatment: "Recuperação de sobrecarga em ombro",
-    evolution: "Mobilidade melhorou, manter protocolo por 2 semanas.",
-    specialistName: "Dr. Felipe Nunes",
-    hasMedicalAppointment: false,
-    doctorName: "",
-  },
-  {
-    id: 3,
-    specialty: "fisioterapia",
-    athleteId: 4,
-    athleteName: "Julia Mendes",
-    athleteSub: "Sub21",
-    athleteSport: "Atletismo",
-    date: "2025-07-15",
-    time: "11:15",
-    treatment: "Prevenção de lesão de posterior",
-    evolution: "Sem dor pós-treino. Liberada para treino intenso.",
-    specialistName: "Dra. Camila Rocha",
-    hasMedicalAppointment: true,
-    doctorName: "Dra. Fernanda Luz",
-  },
-  {
-    id: 4,
-    specialty: "nutricao",
-    athleteId: 2,
-    athleteName: "Mariana Costa",
-    athleteSub: "Sub19",
-    athleteSport: "Natação",
-    date: "2025-07-14",
-    time: "08:45",
-    treatment: "Ajuste de plano alimentar pré-competição",
-    evolution: "Melhora de energia em treino intervalado.",
-    specialistName: "Dra. Luiza Prado",
-    bodyMeasurements: "62kg, 19% gordura, IMC 22.0",
-    dietPlan: "Plano hipercalórico leve com foco em recuperação",
-    supplements: "Whey protein, ômega-3, creatina 3g",
-    recipePlan: "Panqueca proteica + shake pós-treino",
-    goals: "Aumentar massa magra em 1kg em 6 semanas",
-    measurementExams: "Bioimpedância quinzenal e dobras cutâneas",
-    hasMedicalAppointment: false,
-    doctorName: "",
-  },
-  {
-    id: 5,
-    specialty: "nutricao",
-    athleteId: 7,
-    athleteName: "Thiago Ramos",
-    athleteSub: "Adulto",
-    athleteSport: "MMA",
-    date: "2025-07-13",
-    time: "16:10",
-    treatment: "Controle de composição corporal",
-    evolution: "Redução de 1.2% de gordura em 3 semanas.",
-    specialistName: "Dr. Bruno Maia",
-    bodyMeasurements: "83kg, 12% gordura, IMC 27.1",
-    dietPlan: "Plano normocalórico com ajuste de carboidrato",
-    supplements: "Multivitamínico, magnésio, beta-alanina",
-    recipePlan: "Refeição pré-luta de baixo FODMAP",
-    goals: "Manter peso com melhora de performance anaeróbica",
-    measurementExams: "Hemograma e perfil hormonal mensal",
-    hasMedicalAppointment: true,
-    doctorName: "Dr. Renato Alves",
-  },
-  {
-    id: 6,
-    specialty: "psicologia",
-    athleteId: 1,
-    athleteName: "Lucas Ferreira",
-    athleteSub: "Adulto",
-    athleteSport: "Futebol",
-    date: "2025-07-11",
-    time: "17:00",
-    sessionName: "Sessão individual",
-    topic: "Gestão de ansiedade pré-jogo",
-    dynamics: "Respiração 4-7-8 e visualização guiada",
-    requestedByAthlete: false,
-    specialistName: "Dra. Carla Souza",
-  },
-  {
-    id: 7,
-    specialty: "psicologia",
-    athleteId: 4,
-    athleteName: "Julia Mendes",
-    athleteSub: "Sub21",
-    athleteSport: "Atletismo",
-    date: "2025-07-12",
-    time: "10:20",
-    sessionName: "Sessão pré-competição",
-    topic: "Concentração e autoconfiança",
-    dynamics: "Roteiro de foco e técnica de ancoragem",
-    requestedByAthlete: false,
-    specialistName: "Dr. André Nascimento",
-  },
-];
+const PHYSIO_MONITORING = loadPhysioMonitoring();
 
-const NOTIFICATIONS = [
-  {
-    id: 1,
-    type: "analysis",
-    message: "Análise IA concluída para Beatriz Santos",
-    time: "2 min atrás",
-    read: false,
-  },
-  {
-    id: 2,
-    type: "alert",
-    message: "Rafael Silva não treina há 15 dias",
-    time: "1h atrás",
-    read: false,
-  },
-  {
-    id: 3,
-    type: "session",
-    message: "Sessão de Julia Mendes finalizada — Score 95",
-    time: "3h atrás",
-    read: true,
-  },
-  {
-    id: 4,
-    type: "system",
-    message: "Atualização do modelo de IA v2.4 disponível",
-    time: "1d atrás",
-    read: true,
-  },
-];
+const NOTIFICATIONS = [];
 
 // ─────────────────────────────────────────────
 //  Service Functions
@@ -714,7 +199,7 @@ export const athleteService = {
 export const analysisService = {
   getAll: async (params = {}) => {
     await delay();
-    let data = [...AI_ANALYSES];
+    let data = AI_ANALYSES.map(withAthletePhoto);
     if (params.athleteId)
       data = data.filter((a) => a.athleteId === Number(params.athleteId));
     if (params.status) data = data.filter((a) => a.status === params.status);
@@ -726,7 +211,7 @@ export const analysisService = {
     await delay(300);
     const analysis = AI_ANALYSES.find((a) => a.id === Number(id));
     if (!analysis) throw new Error("Análise não encontrada");
-    return analysis;
+    return withAthletePhoto(analysis);
     // Real: return api.get(`/analyses/${id}`)
   },
 
@@ -756,7 +241,7 @@ export const analysisService = {
 export const sessionService = {
   getAll: async (params = {}) => {
     await delay();
-    let data = [...SESSIONS];
+    let data = SESSIONS.map(withAthletePhoto);
     if (params.athleteId)
       data = data.filter((s) => s.athleteId === Number(params.athleteId));
     if (params.date) data = data.filter((s) => s.date === params.date);
@@ -768,8 +253,32 @@ export const sessionService = {
   },
   create: async (session) => {
     await delay();
+    const scout =
+      session.category === "jogo" && session.scout
+        ? {
+            ...session.scout,
+            setsWon: Number(session.scout.setsWon),
+            setsLost: Number(session.scout.setsLost),
+          }
+        : session.scout;
+
+    if (
+      scout &&
+      session.category === "jogo" &&
+      (!Number.isInteger(scout.setsWon) ||
+        !Number.isInteger(scout.setsLost) ||
+        scout.setsWon < 0 ||
+        scout.setsLost < 0 ||
+        scout.setsWon > 3 ||
+        scout.setsLost > 3 ||
+        scout.setsWon + scout.setsLost > 5)
+    ) {
+      throw new Error("Uma partida de vôlei pode ter no máximo 5 sets.");
+    }
+
     const newSession = {
       ...session,
+      ...(scout ? { scout } : {}),
       id: SESSIONS.length + 1,
       status: "done", // Assumindo que é uma sessão que ocorreu
       aiAnalysis: false,
@@ -779,6 +288,7 @@ export const sessionService = {
         "Desconhecido",
     };
     SESSIONS.push(newSession);
+    saveSessions(SESSIONS);
     return newSession;
     // Real: return api.post('/sessions', session)
   },
@@ -787,16 +297,18 @@ export const sessionService = {
 export const physicalPreparationService = {
   getAll: async (params = {}) => {
     await delay();
-    let data = [...PHYSICAL_PREPARATION_SESSIONS];
+    let data = PHYSICAL_PREPARATION_SESSIONS.map(withAthletePhoto);
     if (params.athleteId)
       data = data.filter((s) => s.athleteId === Number(params.athleteId));
     if (params.search)
-      data = data.filter(
-        (s) =>
-          s.athleteName.toLowerCase().includes(params.search.toLowerCase()) ||
-          s.trainingType.toLowerCase().includes(params.search.toLowerCase()) ||
-          s.gameType.toLowerCase().includes(params.search.toLowerCase()),
-      );
+      data = data.filter((s) => {
+        const query = params.search.toLowerCase();
+        return (
+          (s.athleteName || "").toLowerCase().includes(query) ||
+          (s.trainingType || "").toLowerCase().includes(query) ||
+          (s.gameType || "").toLowerCase().includes(query)
+        );
+      });
     data.sort((a, b) =>
       `${b.date}`.localeCompare(`${a.date}`, undefined, { numeric: true }),
     );
@@ -856,15 +368,15 @@ export const physiotherapyService = {
     if (params.search)
       data = data.filter(
         (r) =>
-          r.athleteName.toLowerCase().includes(params.search.toLowerCase()) ||
+          (r.athleteName || "").toLowerCase().includes(params.search.toLowerCase()) ||
           (r.athleteSub || "").toLowerCase().includes(params.search.toLowerCase()) ||
           (r.athleteSport || "").toLowerCase().includes(params.search.toLowerCase()) ||
-          r.treatment.toLowerCase().includes(params.search.toLowerCase()) ||
-          r.evolution.toLowerCase().includes(params.search.toLowerCase()) ||
+          (r.treatment || "").toLowerCase().includes(params.search.toLowerCase()) ||
+          (r.evolution || "").toLowerCase().includes(params.search.toLowerCase()) ||
           (r.sessionName || "").toLowerCase().includes(params.search.toLowerCase()) ||
           (r.topic || "").toLowerCase().includes(params.search.toLowerCase()) ||
           (r.dynamics || "").toLowerCase().includes(params.search.toLowerCase()) ||
-          r.specialistName.toLowerCase().includes(params.search.toLowerCase()) ||
+          (r.specialistName || "").toLowerCase().includes(params.search.toLowerCase()) ||
             (r.bodyMeasurements || "").toLowerCase().includes(params.search.toLowerCase()) ||
             (r.dietPlan || "").toLowerCase().includes(params.search.toLowerCase()) ||
             (r.supplements || "").toLowerCase().includes(params.search.toLowerCase()) ||
@@ -876,6 +388,7 @@ export const physiotherapyService = {
     data.sort((a, b) =>
       `${b.date}`.localeCompare(`${a.date}`, undefined, { numeric: true }),
     );
+    data = data.map(withAthletePhoto);
     return { data, total: data.length };
   },
 
@@ -908,6 +421,7 @@ export const physiotherapyService = {
       doctorName: record.hasMedicalAppointment ? record.doctorName : "",
     };
     PHYSIO_MONITORING.push(newRecord);
+    savePhysioMonitoring(PHYSIO_MONITORING);
     return newRecord;
   },
 };
@@ -920,29 +434,22 @@ export const dashboardService = {
       activeAthletes: ATHLETES.filter((a) => a.status === "active").length,
       totalAnalyses: AI_ANALYSES.length,
       analysesThisMonth: AI_ANALYSES.length,
-      avgScore: Math.round(
-        ATHLETES.reduce((s, a) => s + a.overallScore, 0) / ATHLETES.length,
-      ),
-      sessionsToday: SESSIONS.filter((s) => s.date === "2025-07-15").length,
-      weeklyScores: [
-        { day: "Seg", score: 81 },
-        { day: "Ter", score: 85 },
-        { day: "Qua", score: 79 },
-        { day: "Qui", score: 88 },
-        { day: "Sex", score: 91 },
-        { day: "Sáb", score: 87 },
-        { day: "Dom", score: 83 },
-      ],
-      sportDistribution: [
-        { sport: "Futebol", count: 1 },
-        { sport: "Natação", count: 1 },
-        { sport: "Atletismo", count: 1 },
-        { sport: "Ginástica", count: 1 },
-        { sport: "Basquete", count: 1 },
-        { sport: "Vôlei", count: 1 },
-        { sport: "MMA", count: 1 },
-        { sport: "Tênis", count: 1 },
-      ],
+      avgScore: ATHLETES.length
+        ? Math.round(
+            ATHLETES.reduce((s, a) => s + a.overallScore, 0) /
+              ATHLETES.length,
+          )
+        : 0,
+      sessionsToday: SESSIONS.filter(
+        (s) => s.date === new Date().toISOString().slice(0, 10),
+      ).length,
+      weeklyScores: [],
+      sportDistribution: Object.entries(
+        ATHLETES.reduce((sports, athlete) => {
+          sports[athlete.sport] = (sports[athlete.sport] || 0) + 1;
+          return sports;
+        }, {}),
+      ).map(([sport, count]) => ({ sport, count })),
     };
     // Real: return api.get('/dashboard/stats')
   },

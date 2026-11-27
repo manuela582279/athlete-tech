@@ -14,6 +14,8 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { sessionService, analysisService } from "../../services/api";
 import ScoreRing from "../../components/ScoreRing";
+import AthleteAvatar from "../../components/AthleteAvatar";
+import RecentVolleyballGames from "../../components/RecentVolleyballGames";
 
 ChartJS.register(
   CategoryScale,
@@ -48,40 +50,6 @@ export default function ProfessionalAthleteDashboard() {
   const [analyses, setAnalyses] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [sessionFilter, setSessionFilter] = useState("todos");
-  const [slideIndex, setSlideIndex] = useState(0);
-
-  const trainingGameSlides = [
-    {
-      period: "Últimos 7 dias",
-      treinoCount: 5,
-      jogoCount: 2,
-      treinoAvg: 84,
-      jogoAvg: 81,
-      labels: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"],
-      treinoSeries: [1, 1, 0, 1, 1, 1, 0],
-      jogoSeries: [0, 1, 0, 0, 0, 1, 0],
-    },
-    {
-      period: "Últimas 4 semanas",
-      treinoCount: 18,
-      jogoCount: 7,
-      treinoAvg: 86,
-      jogoAvg: 83,
-      labels: ["S1", "S2", "S3", "S4"],
-      treinoSeries: [4, 5, 4, 5],
-      jogoSeries: [1, 2, 2, 2],
-    },
-    {
-      period: "Temporada atual",
-      treinoCount: 64,
-      jogoCount: 24,
-      treinoAvg: 87,
-      jogoAvg: 84,
-      labels: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun"],
-      treinoSeries: [8, 10, 11, 10, 12, 13],
-      jogoSeries: [3, 4, 4, 4, 4, 5],
-    },
-  ];
 
   useEffect(() => {
     if (!user?.athleteId) return;
@@ -116,7 +84,33 @@ export default function ProfessionalAthleteDashboard() {
 
   const trainingCount = sessions.filter((s) => s.category === "treino").length;
   const gamesCount = sessions.filter((s) => s.category === "jogo").length;
-  const activeSlide = trainingGameSlides[slideIndex];
+  const averageSessionScore = (category) => {
+    const scores = sessions
+      .filter((session) => session.category === category)
+      .map((session) => session.score)
+      .filter(Number.isFinite);
+    return scores.length
+      ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)
+      : 0;
+  };
+  const sessionsByDate = sessions.reduce((grouped, session) => {
+    grouped[session.date] ||= { treino: 0, jogo: 0 };
+    if (session.category === "treino" || session.category === "jogo") {
+      grouped[session.date][session.category] += 1;
+    }
+    return grouped;
+  }, {});
+  const sessionDates = Object.keys(sessionsByDate).sort();
+  const activeSlide = {
+    period: sessions.length ? "Sessões registradas" : "Sem dados",
+    treinoCount: trainingCount,
+    jogoCount: gamesCount,
+    treinoAvg: averageSessionScore("treino"),
+    jogoAvg: averageSessionScore("jogo"),
+    labels: sessionDates,
+    treinoSeries: sessionDates.map((date) => sessionsByDate[date].treino),
+    jogoSeries: sessionDates.map((date) => sessionsByDate[date].jogo),
+  };
 
   const trainingGameChartData = {
     labels: activeSlide.labels,
@@ -140,15 +134,6 @@ export default function ProfessionalAthleteDashboard() {
         pointRadius: 3,
       },
     ],
-  };
-
-  const changeSlide = (direction) => {
-    setSlideIndex((prev) => {
-      if (direction === "prev") {
-        return prev === 0 ? trainingGameSlides.length - 1 : prev - 1;
-      }
-      return prev === trainingGameSlides.length - 1 ? 0 : prev + 1;
-    });
   };
 
   return (
@@ -374,7 +359,7 @@ export default function ProfessionalAthleteDashboard() {
             </div>
           </div>
 
-          {/* Training x Games Stats (Fake) */}
+          {/* Training x Games Stats */}
           <div className="at-card" style={{ padding: "2rem" }}>
             <div
               style={{
@@ -397,22 +382,6 @@ export default function ProfessionalAthleteDashboard() {
               >
                 Treinos x Jogos — {activeSlide.period}
               </h2>
-              <div style={{ display: "flex", gap: "0.45rem" }}>
-                <button
-                  className="btn-icon"
-                  onClick={() => changeSlide("prev")}
-                  aria-label="Período anterior"
-                >
-                  <i className="bi bi-chevron-left" />
-                </button>
-                <button
-                  className="btn-icon"
-                  onClick={() => changeSlide("next")}
-                  aria-label="Próximo período"
-                >
-                  <i className="bi bi-chevron-right" />
-                </button>
-              </div>
             </div>
 
             <div
@@ -488,6 +457,10 @@ export default function ProfessionalAthleteDashboard() {
             </div>
           </div>
 
+          <RecentVolleyballGames
+            games={sessions.filter((session) => session.category === "jogo")}
+          />
+
           {/* Recent Analyses */}
           {recentAnalyses.length > 0 && (
             <div className="at-card" style={{ padding: "2rem" }}>
@@ -509,7 +482,7 @@ export default function ProfessionalAthleteDashboard() {
                     key={analysis.id}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "1fr auto",
+                      gridTemplateColumns: "auto 1fr auto",
                       gap: "1rem",
                       padding: "1rem",
                       background: "var(--at-input-bg)",
@@ -518,6 +491,10 @@ export default function ProfessionalAthleteDashboard() {
                       alignItems: "center",
                     }}
                   >
+                    <AthleteAvatar
+                      name={user?.name}
+                      photo={analysis.athletePhoto}
+                    />
                     <div>
                       <h4
                         style={{
@@ -652,7 +629,7 @@ export default function ProfessionalAthleteDashboard() {
                     key={session.id}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "1fr auto",
+                      gridTemplateColumns: "auto 1fr auto",
                       gap: "1rem",
                       padding: "1rem",
                       background: "var(--at-input-bg)",
@@ -661,6 +638,10 @@ export default function ProfessionalAthleteDashboard() {
                       alignItems: "center",
                     }}
                   >
+                    <AthleteAvatar
+                      name={user?.name}
+                      photo={session.athletePhoto}
+                    />
                     <div>
                       <h4
                         style={{

@@ -1,11 +1,54 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { athleteService, physiotherapyService } from "../../services/api";
+import AthleteAvatar from "../../components/AthleteAvatar";
 import { useAuth } from "../../context/AuthContext";
 
 const SPECIALTY_LABELS = {
   fisioterapia: "Fisioterapeuta",
   nutricao: "Nutricionista",
   psicologia: "Psicólogo",
+};
+
+const SPECIALTY_ALIASES = {
+  fisioterapia: ["fisioterapia", "fisioterapeuta", "physiotherapy", "physiotherapist"],
+  nutricao: ["nutricao", "nutricionista", "nutrition", "nutritionist"],
+  psicologia: ["psicologia", "psicologo", "psicologa", "psychology", "psychologist"],
+};
+
+const normalizeSpecialty = (value) =>
+  `${value || ""}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+
+const matchesSpecialty = (value, specialty) =>
+  SPECIALTY_ALIASES[specialty]?.includes(normalizeSpecialty(value)) || false;
+
+const HEALTH_AREA_THEMES = {
+  fisioterapia: {
+    icon: "bi-activity",
+    description: "Registre tratamento, evolução e acompanhamento físico.",
+  },
+  nutricao: {
+    icon: "bi-egg-fried",
+    description: "Registre medidas, plano alimentar e metas nutricionais.",
+  },
+  psicologia: {
+    icon: "bi-chat-heart",
+    description: "Registre sessão, assunto e dinâmicas de acompanhamento.",
+  },
+};
+
+const getAthleteSubCategory = (age) => {
+  const athleteAge = Number(age);
+  if (!Number.isFinite(athleteAge) || athleteAge <= 0) return "Sub19";
+  if (athleteAge <= 13) return "Sub13";
+  if (athleteAge <= 15) return "Sub15";
+  if (athleteAge <= 17) return "Sub17";
+  if (athleteAge <= 19) return "Sub19";
+  if (athleteAge <= 21) return "Sub21";
+  return "Adulto";
 };
 
 export default function AreaSaudeBase({
@@ -18,14 +61,22 @@ export default function AreaSaudeBase({
   const isProfessionalAthlete = user?.role === "professional-athlete";
   const isProfessional = user?.role === "professional";
   const isMedicalCommittee = user?.role === "medical-committee";
+  const isDirectHealthcareRole = matchesSpecialty(user?.role, specialty);
+  const hasMatchingProfessionalPosition = matchesSpecialty(
+    user?.position,
+    specialty,
+  );
   const canEdit =
-    isMedicalCommittee && (!user?.specialty || user.specialty === specialty);
+    (isMedicalCommittee &&
+      (!user?.specialty || matchesSpecialty(user.specialty, specialty))) ||
+    (isProfessional && hasMatchingProfessionalPosition) ||
+    isDirectHealthcareRole;
   const isNutrition = specialty === "nutricao";
   const isPsychology = specialty === "psicologia";
   const showPsychologySessionColumn = isPsychology && canEdit;
   const showPsychologyTopicColumn = isPsychology && canEdit;
   const canViewIndividualPsychologySessions =
-    isPsychology && isMedicalCommittee && user?.specialty === "psicologia";
+    isPsychology && canEdit;
   const psychologyNonAthleteColumns =
     6 +
     (showPsychologySessionColumn ? 1 : 0) +
@@ -39,6 +90,7 @@ export default function AreaSaudeBase({
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const formRef = useRef(null);
   const [showAthletePsychologyRequest, setShowAthletePsychologyRequest] =
     useState(false);
 
@@ -92,6 +144,12 @@ export default function AreaSaudeBase({
   }, [athleteFilter, specialty, search]);
 
   useEffect(() => {
+    if (showForm) {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [showForm]);
+
+  useEffect(() => {
     if (isProfessionalAthlete && user?.athleteId) {
       setForm((prev) => ({ ...prev, athleteId: String(user.athleteId) }));
     }
@@ -104,6 +162,39 @@ export default function AreaSaudeBase({
         !`${record.sessionName || ""}`.toLowerCase().includes("individual"),
     );
   }, [records, isPsychology, canViewIndividualPsychologySessions]);
+
+  const recordsByAthlete = useMemo(
+    () =>
+      visibleRecords.reduce((grouped, record) => {
+        const key = String(record.athleteId);
+        grouped[key] ||= [];
+        grouped[key].push(record);
+        return grouped;
+      }, {}),
+    [visibleRecords],
+  );
+
+  const athletesById = useMemo(
+    () => new Map(athletes.map((athlete) => [String(athlete.id), athlete])),
+    [athletes],
+  );
+
+  const visibleAthletes = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return athletes.filter((athlete) => {
+      if (athleteFilter && Number(athlete.id) !== Number(athleteFilter)) {
+        return false;
+      }
+
+      const athleteRecords = recordsByAthlete[String(athlete.id)] || [];
+      return (
+        !query ||
+        athlete.name?.toLowerCase().includes(query) ||
+        athlete.sport?.toLowerCase().includes(query) ||
+        athleteRecords.length > 0
+      );
+    });
+  }, [athletes, athleteFilter, recordsByAthlete, search]);
 
   const total = visibleRecords.length;
   const withRecentEvolution = useMemo(
@@ -129,6 +220,7 @@ export default function AreaSaudeBase({
           acc[key] = {
             athleteId: record.athleteId,
             athleteName: record.athleteName || "Atleta",
+            athletePhoto: record.athletePhoto || "",
             athleteSub: record.athleteSub || "-",
             sessions: [],
           };
@@ -264,6 +356,20 @@ export default function AreaSaudeBase({
   };
 
   const specialistLabel = SPECIALTY_LABELS[specialty] || "Especialista";
+  const areaTheme = HEALTH_AREA_THEMES[specialty] || {
+    icon: "bi-clipboard2-heart",
+    description: "Registre o acompanhamento do atleta.",
+  };
+
+  const openRecordForm = (athlete = null) => {
+    setForm((previous) => ({
+      ...previous,
+      athleteId: athlete ? String(athlete.id) : "",
+      athleteSub: athlete ? getAthleteSubCategory(athlete.age) : "Sub19",
+      athleteSport: athlete?.sport || "",
+    }));
+    setShowForm(true);
+  };
 
   return (
     <div className="fade-in-up">
@@ -280,7 +386,7 @@ export default function AreaSaudeBase({
         </div>
 
         {canEdit && (
-          <button className="btn-at-primary" onClick={() => setShowForm(true)}>
+          <button className="btn-at-primary" onClick={() => openRecordForm()}>
             <i className="bi bi-plus-lg" /> Novo Registro
           </button>
         )}
@@ -316,11 +422,191 @@ export default function AreaSaudeBase({
         </div>
       </div>
 
+      <div className="at-card mb-4">
+        <div className="at-card-header">
+          <h5 className="at-card-title">Atletas cadastrados</h5>
+          <span className="at-badge info">{visibleAthletes.length}</span>
+        </div>
+        <div className="at-card-body">
+          {visibleAthletes.length === 0 ? (
+            <p style={{ margin: 0, color: "var(--at-muted)" }}>
+              {search
+                ? "Nenhum atleta encontrado."
+                : "Nenhum atleta cadastrado ainda."}
+            </p>
+          ) : (
+            <div className="row g-3">
+              {visibleAthletes.map((athlete) => (
+                <div className="col-12 col-md-6 col-xl-4" key={athlete.id}>
+                  <div className="at-card" style={{ height: "100%" }}>
+                    <div className="at-card-body">
+                      <div className="d-flex align-items-center gap-3">
+                        <AthleteAvatar
+                          name={athlete.name}
+                          photo={athlete.photo}
+                          initials={athlete.avatar}
+                        />
+                        <div>
+                          <div
+                            style={{
+                              fontWeight: 600,
+                              color: "var(--at-heading)",
+                            }}
+                          >
+                            {athlete.name}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "0.8rem",
+                              color: "var(--at-muted)",
+                            }}
+                          >
+                            {athlete.sport || "Esporte não informado"}
+                            {athlete.age ? ` · ${athlete.age} anos` : ""}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "0.75rem",
+                              color: "var(--at-muted)",
+                              marginTop: "0.2rem",
+                            }}
+                          >
+                            {(recordsByAthlete[String(athlete.id)] || []).length}{" "}
+                            registros nesta área
+                          </div>
+                        </div>
+                      </div>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          className="btn-at-primary w-100 mt-3"
+                          onClick={() => openRecordForm(athlete)}
+                        >
+                          <i className="bi bi-clipboard2-plus me-2" />
+                          Registrar {title}
+                        </button>
+                      )}
+                    </div>
+                    {(recordsByAthlete[String(athlete.id)] || []).length > 0 && (
+                      <div className="px-3 pb-3">
+                        <details>
+                          <summary
+                            style={{
+                              cursor: "pointer",
+                              color: "var(--at-primary)",
+                              fontSize: "0.8rem",
+                            }}
+                          >
+                            Ver registros do atleta
+                          </summary>
+                          <div
+                            style={{
+                              display: "grid",
+                              gap: "0.65rem",
+                              marginTop: "0.65rem",
+                            }}
+                          >
+                            {(recordsByAthlete[String(athlete.id)] || []).map(
+                              (record) => (
+                                <div
+                                  key={record.id}
+                                  style={{
+                                    padding: "0.7rem",
+                                    border: "1px solid var(--at-border)",
+                                    borderRadius: 8,
+                                    fontSize: "0.8rem",
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      color: "var(--at-heading)",
+                                      fontWeight: 600,
+                                      marginBottom: "0.35rem",
+                                    }}
+                                  >
+                                    {record.date} ·{" "}
+                                    {record.specialistName || specialistLabel}
+                                  </div>
+                                  {isNutrition ? (
+                                    <>
+                                      {record.dietPlan && (
+                                        <div>Plano: {record.dietPlan}</div>
+                                      )}
+                                      {record.bodyMeasurements && (
+                                        <div>
+                                          Medidas: {record.bodyMeasurements}
+                                        </div>
+                                      )}
+                                      {record.supplements && (
+                                        <div>
+                                          Suplementos: {record.supplements}
+                                        </div>
+                                      )}
+                                      {record.goals && (
+                                        <div>Metas: {record.goals}</div>
+                                      )}
+                                    </>
+                                  ) : isPsychology ? (
+                                    <>
+                                      {record.sessionName && (
+                                        <div>Sessão: {record.sessionName}</div>
+                                      )}
+                                      {record.topic && (
+                                        <div>Assunto: {record.topic}</div>
+                                      )}
+                                      {record.dynamics && (
+                                        <div>Dinâmicas: {record.dynamics}</div>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <>
+                                      {record.treatment && (
+                                        <div>
+                                          Tratamento: {record.treatment}
+                                        </div>
+                                      )}
+                                      {record.evolution && (
+                                        <div>Evolução: {record.evolution}</div>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              ),
+                            )}
+                          </div>
+                        </details>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       {canEdit && showForm && (
-        <div className="at-card mb-4">
+        <div
+          ref={formRef}
+          className={`at-card health-record-form ${specialty} mb-4`}
+        >
           <div className="at-card-header">
-            <h5>Novo Registro</h5>
-            <button className="btn-close" onClick={() => setShowForm(false)} />
+            <div className="d-flex align-items-center gap-3">
+              <span className="health-record-form__icon">
+                <i className={`bi ${areaTheme.icon}`} />
+              </span>
+              <div>
+                <h5 className="mb-1">Registro de {title}</h5>
+                <p className="mb-0 health-record-form__description">
+                  {areaTheme.description}
+                </p>
+              </div>
+            </div>
+            <button
+              className="btn-close"
+              onClick={() => setShowForm(false)}
+              aria-label="Fechar formulário"
+            />
           </div>
           <div className="at-card-body">
             <div className="row g-3">
@@ -726,7 +1012,7 @@ export default function AreaSaudeBase({
                   </tr>
                 ) : (
                   <tr>
-                    {!isPsychology && <th>Atleta</th>}
+                    <th>Atleta</th>
                     <th>SUB</th>
                     <th>Esporte</th>
                     <th>Data</th>
@@ -760,7 +1046,7 @@ export default function AreaSaudeBase({
                           : isNutrition
                             ? 12
                             : isPsychology
-                              ? psychologyNonAthleteColumns
+                              ? psychologyNonAthleteColumns + 1
                               : 10
                       }
                       style={{ textAlign: "center", padding: "1.5rem" }}
@@ -785,7 +1071,27 @@ export default function AreaSaudeBase({
                         </>
                       ) : (
                         <>
-                          {!isPsychology && <td>{record.athleteName}</td>}
+                          <td>
+                            <div className="d-flex align-items-center gap-2">
+                              <AthleteAvatar
+                                name={
+                                  record.athleteName ||
+                                  athletesById.get(String(record.athleteId))?.name ||
+                                  "Atleta"
+                                }
+                                photo={
+                                  record.athletePhoto ||
+                                  athletesById.get(String(record.athleteId))?.photo
+                                }
+                                style={{ width: 30, height: 30, fontSize: "0.65rem" }}
+                              />
+                              <span>
+                                {record.athleteName ||
+                                  athletesById.get(String(record.athleteId))?.name ||
+                                  "Atleta"}
+                              </span>
+                            </div>
+                          </td>
                           <td>{record.athleteSub || "-"}</td>
                           <td>{record.athleteSport || "-"}</td>
                           <td>{record.date}</td>
@@ -847,9 +1153,15 @@ export default function AreaSaudeBase({
                   <div className="col-12 col-lg-6" key={group.athleteId || "sem-id"}>
                     <div className="at-card" style={{ height: "100%" }}>
                       <div className="at-card-header">
-                        <h6 style={{ margin: 0 }}>
-                          {group.athleteName} · {group.athleteSub}
-                        </h6>
+                        <div className="d-flex align-items-center gap-2">
+                          <AthleteAvatar
+                            name={group.athleteName}
+                            photo={group.athletePhoto}
+                          />
+                          <h6 style={{ margin: 0 }}>
+                            {group.athleteName} · {group.athleteSub}
+                          </h6>
+                        </div>
                       </div>
                       <div className="at-card-body" style={{ overflowX: "auto" }}>
                         <table className="at-table">
@@ -865,7 +1177,16 @@ export default function AreaSaudeBase({
                           <tbody>
                             {group.sessions.map((session) => (
                               <tr key={session.id}>
-                                <td>{group.athleteName}</td>
+                                <td>
+                                  <div className="d-flex align-items-center gap-2">
+                                    <AthleteAvatar
+                                      name={group.athleteName}
+                                      photo={group.athletePhoto}
+                                      style={{ width: 30, height: 30, fontSize: "0.65rem" }}
+                                    />
+                                    {group.athleteName}
+                                  </div>
+                                </td>
                                 <td>{group.athleteSub}</td>
                                 <td>{session.date}</td>
                                 <td>{session.time || "--:--"}</td>

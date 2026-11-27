@@ -19,6 +19,7 @@ import {
   analysisService,
 } from "../../services/api";
 import ScoreRing from "../../components/ScoreRing";
+import AthleteAvatar from "../../components/AthleteAvatar";
 
 ChartJS.register(
   CategoryScale,
@@ -52,40 +53,6 @@ export default function Dashboard() {
   const [sessions, setSessions] = useState([]);
   const [analyses, setAnalyses] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [slideIndex, setSlideIndex] = useState(0);
-
-  const trainingGameSlides = [
-    {
-      period: "Últimos 7 dias",
-      treinoCount: 38,
-      jogoCount: 12,
-      treinoAvg: 86,
-      jogoAvg: 82,
-      labels: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"],
-      treinoSeries: [5, 6, 4, 7, 5, 6, 5],
-      jogoSeries: [1, 2, 1, 2, 2, 2, 2],
-    },
-    {
-      period: "Últimas 4 semanas",
-      treinoCount: 146,
-      jogoCount: 44,
-      treinoAvg: 87,
-      jogoAvg: 84,
-      labels: ["S1", "S2", "S3", "S4"],
-      treinoSeries: [32, 35, 38, 41],
-      jogoSeries: [9, 10, 12, 13],
-    },
-    {
-      period: "Temporada atual",
-      treinoCount: 612,
-      jogoCount: 198,
-      treinoAvg: 88,
-      jogoAvg: 85,
-      labels: ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun"],
-      treinoSeries: [86, 92, 97, 103, 112, 122],
-      jogoSeries: [24, 27, 29, 34, 39, 45],
-    },
-  ];
 
   useEffect(() => {
     Promise.all([
@@ -94,7 +61,7 @@ export default function Dashboard() {
       analysisService.getAll(),
     ]).then(([s, sess, an]) => {
       setStats(s);
-      setSessions(sess.data.slice(0, 5));
+      setSessions(sess.data);
       setAnalyses(an.data.slice(0, 4));
       setLoading(false);
     });
@@ -123,6 +90,37 @@ export default function Dashboard() {
         </div>
       </div>
     );
+
+  const trainingSessions = sessions.filter(
+    (session) => session.category === "treino",
+  );
+  const gameSessions = sessions.filter(
+    (session) => session.category === "jogo",
+  );
+  const averageScore = (items) => {
+    const scores = items.map((item) => item.score).filter(Number.isFinite);
+    return scores.length
+      ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)
+      : 0;
+  };
+  const sessionsByDate = sessions.reduce((grouped, session) => {
+    grouped[session.date] ||= { treino: 0, jogo: 0 };
+    if (session.category === "treino" || session.category === "jogo") {
+      grouped[session.date][session.category] += 1;
+    }
+    return grouped;
+  }, {});
+  const sessionDates = Object.keys(sessionsByDate).sort();
+  const activeSlide = {
+    period: sessions.length ? "Sessões registradas" : "Sem dados",
+    treinoCount: trainingSessions.length,
+    jogoCount: gameSessions.length,
+    treinoAvg: averageScore(trainingSessions),
+    jogoAvg: averageScore(gameSessions),
+    labels: sessionDates,
+    treinoSeries: sessionDates.map((date) => sessionsByDate[date].treino),
+    jogoSeries: sessionDates.map((date) => sessionsByDate[date].jogo),
+  };
 
   const lineData = {
     labels: stats.weeklyScores.map((d) => d.day),
@@ -170,7 +168,6 @@ export default function Dashboard() {
     return <span className={`at-badge ${cls}`}>{label}</span>;
   };
 
-  const activeSlide = trainingGameSlides[slideIndex];
   const trainingGameChartData = {
     labels: activeSlide.labels,
     datasets: [
@@ -195,15 +192,6 @@ export default function Dashboard() {
     ],
   };
 
-  const changeSlide = (direction) => {
-    setSlideIndex((prev) => {
-      if (direction === "prev") {
-        return prev === 0 ? trainingGameSlides.length - 1 : prev - 1;
-      }
-      return prev === trainingGameSlides.length - 1 ? 0 : prev + 1;
-    });
-  };
-
   return (
     <div className="fade-in-up">
       <div className="page-heading">
@@ -221,32 +209,24 @@ export default function Dashboard() {
             value: stats.activeAthletes,
             icon: "bi-person-check-fill",
             type: "primary",
-            delta: "+2 este mês",
-            dir: "up",
           },
           {
             label: "Análises IA",
             value: stats.analysesThisMonth,
             icon: "bi-cpu-fill",
             type: "secondary",
-            delta: "+6 esta semana",
-            dir: "up",
           },
           {
             label: "Score Médio",
             value: `${stats.avgScore}`,
             icon: "bi-graph-up-arrow",
             type: "green",
-            delta: "+3.2 pontos",
-            dir: "up",
           },
           {
             label: "Sessões Hoje",
             value: stats.sessionsToday,
             icon: "bi-calendar-check-fill",
             type: "purple",
-            delta: "2 pendentes",
-            dir: "up",
           },
         ].map((c, i) => (
           <div
@@ -260,36 +240,17 @@ export default function Dashboard() {
               </div>
               <div className="stat-value">{c.value}</div>
               <div className="stat-label">{c.label}</div>
-              <div className={`stat-delta ${c.dir}`}>
-                <i className={`bi bi-arrow-${c.dir}-short`} /> {c.delta}
-              </div>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Training x Games Stats (Fake) */}
+      {/* Training x Games Stats */}
       <div className="at-card mb-4">
         <div className="at-card-header">
           <h3 className="at-card-title">
             Sessões de Treino x Jogos — {activeSlide.period}
           </h3>
-          <div style={{ display: "flex", gap: "0.45rem" }}>
-            <button
-              className="btn-icon"
-              onClick={() => changeSlide("prev")}
-              aria-label="Período anterior"
-            >
-              <i className="bi bi-chevron-left" />
-            </button>
-            <button
-              className="btn-icon"
-              onClick={() => changeSlide("next")}
-              aria-label="Próximo período"
-            >
-              <i className="bi bi-chevron-right" />
-            </button>
-          </div>
         </div>
         <div className="at-card-body" style={{ display: "grid", gap: "1rem" }}>
           <div className="row g-3">
@@ -413,13 +374,10 @@ export default function Dashboard() {
                   }}
                   onClick={() => navigate(`/biomecanica-lab`)}
                 >
-                  <div className="avatar">
-                    {a.athleteName
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")
-                      .slice(0, 2)}
-                  </div>
+                  <AthleteAvatar
+                    name={a.athleteName}
+                    photo={a.athletePhoto}
+                  />
                   <div style={{ flex: 1 }}>
                     <div
                       style={{
@@ -460,7 +418,7 @@ export default function Dashboard() {
               </button>
             </div>
             <div>
-              {sessions.map((s) => (
+              {sessions.slice(0, 5).map((s) => (
                 <div
                   key={s.id}
                   style={{
@@ -471,21 +429,11 @@ export default function Dashboard() {
                     gap: "1rem",
                   }}
                 >
-                  <div
-                    style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 10,
-                      background: "var(--at-dark)",
-                      border: "1px solid var(--at-border)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: "var(--at-primary)",
-                    }}
-                  >
-                    <i className="bi bi-calendar3" />
-                  </div>
+                  <AthleteAvatar
+                    name={s.athleteName}
+                    photo={s.athletePhoto}
+                    style={{ width: 40, height: 40 }}
+                  />
                   <div style={{ flex: 1 }}>
                     <div
                       style={{

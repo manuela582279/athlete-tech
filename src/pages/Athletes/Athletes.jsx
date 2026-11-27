@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { athleteService } from "../../services/api";
+import AthleteAvatar from "../../components/AthleteAvatar";
 import ScoreRing from "../../components/ScoreRing";
 
 const STATUS_MAP = {
@@ -274,24 +275,11 @@ export default function Athletes() {
                               gap: "0.75rem",
                             }}
                           >
-                            <div
-                              className="avatar"
-                              style={{ overflow: "hidden" }}
-                            >
-                              {a.photo ? (
-                                <img
-                                  src={a.photo}
-                                  alt={a.name}
-                                  style={{
-                                    width: "100%",
-                                    height: "100%",
-                                    objectFit: "cover",
-                                  }}
-                                />
-                              ) : (
-                                a.avatar
-                              )}
-                            </div>
+                            <AthleteAvatar
+                              name={a.name}
+                              photo={a.photo}
+                              initials={a.avatar}
+                            />
                             <div>
                               <div
                                 style={{

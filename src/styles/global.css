@@ -475,6 +475,49 @@ body {
   color: var(--at-primary);
 }
 
+.health-record-form {
+  border-top: 4px solid var(--health-record-accent);
+  scroll-margin-top: 1.5rem;
+}
+
+.health-record-form.fisioterapia {
+  --health-record-accent: #00e5ff;
+  --health-record-tint: rgba(0, 229, 255, 0.1);
+}
+
+.health-record-form.nutricao {
+  --health-record-accent: #00d68f;
+  --health-record-tint: rgba(0, 214, 143, 0.1);
+}
+
+.health-record-form.psicologia {
+  --health-record-accent: #a78bfa;
+  --health-record-tint: rgba(167, 139, 250, 0.12);
+}
+
+.health-record-form__icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 0.85rem;
+  background: var(--health-record-tint);
+  color: var(--health-record-accent);
+  font-size: 1.25rem;
+}
+
+.health-record-form__description {
+  color: var(--at-muted);
+  font-size: 0.82rem;
+}
+
+.health-record-form .form-label {
+  color: var(--health-record-accent);
+  font-weight: 600;
+}
+
 /* ── Tables ── */
 .at-table {
   width: 100%;
@@ -528,6 +571,16 @@ body {
   width: 52px;
   height: 52px;
   font-size: 1.1rem;
+}
+
+.athlete-avatar {
+  overflow: hidden;
+}
+
+.athlete-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* ── Progress ── */

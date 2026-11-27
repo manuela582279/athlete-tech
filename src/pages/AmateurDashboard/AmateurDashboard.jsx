@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { analysisService, sessionService } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import ScoreRing from "../../components/ScoreRing";
+import AthleteAvatar from "../../components/AthleteAvatar";
+import RecentVolleyballGames from "../../components/RecentVolleyballGames";
 
 export default function AmateurDashboard() {
   const navigate = useNavigate();
@@ -109,6 +111,12 @@ export default function AmateurDashboard() {
         ))}
       </div>
 
+      <div className="mb-4">
+        <RecentVolleyballGames
+          games={sessions.filter((session) => session.category === "jogo")}
+        />
+      </div>
+
       <div className="row g-3">
         <div className="col-lg-6">
           <div className="at-card">
@@ -136,9 +144,10 @@ export default function AmateurDashboard() {
                   }}
                   onClick={() => navigate(`/biomecanica-lab`)}
                 >
-                  <div className="avatar">
-                    {(user?.name || "ME").slice(0, 2).toUpperCase()}
-                  </div>
+                  <AthleteAvatar
+                    name={user?.name}
+                    photo={a.athletePhoto}
+                  />
                   <div style={{ flex: 1 }}>
                     <div
                       style={{

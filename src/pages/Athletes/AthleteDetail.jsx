@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { athleteService } from "../../services/api";
+import AthleteAvatar from "../../components/AthleteAvatar";
 import ScoreRing from "../../components/ScoreRing";
 
 export default function AthleteDetail() {
@@ -63,29 +64,13 @@ export default function AthleteDetail() {
         <div className="at-card-body">
           <div className="row align-items-center g-4">
             <div className="col-auto">
-              <div
-                className="avatar lg"
-                style={{
-                  width: 72,
-                  height: 72,
-                  fontSize: "1.5rem",
-                  overflow: "hidden",
-                }}
-              >
-                {athlete.photo ? (
-                  <img
-                    src={athlete.photo}
-                    alt={athlete.name}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                ) : (
-                  athlete.avatar
-                )}
-              </div>
+              <AthleteAvatar
+                name={athlete.name}
+                photo={athlete.photo}
+                initials={athlete.avatar}
+                className="lg"
+                style={{ width: 72, height: 72, fontSize: "1.5rem" }}
+              />
             </div>
             <div className="col">
               <div

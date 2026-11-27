@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { analysisService } from "../../services/api";
 import ScoreRing from "../../components/ScoreRing";
+import AthleteAvatar from "../../components/AthleteAvatar";
 import { useAuth } from "../../context/AuthContext";
 
 export default function Analyses() {
@@ -155,13 +156,10 @@ export default function Analyses() {
               >
                 <div className="at-card-body">
                   <div className="d-flex align-items-start gap-3">
-                    <div className="avatar">
-                      {a.athleteName
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")
-                        .slice(0, 2)}
-                    </div>
+                    <AthleteAvatar
+                      name={a.athleteName}
+                      photo={a.athletePhoto}
+                    />
                     <div style={{ flex: 1 }}>
                       <div
                         style={{

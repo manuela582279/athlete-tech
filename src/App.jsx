@@ -22,6 +22,7 @@ import Psicologia from "./pages/SessoesMedicas/Psicologia";
 import PreparacaoFisica from "./pages/PreparacaoFisica/PreparacaoFisica";
 import AmateurNutritionAI from "./pages/AmateurNutritionAI/AmateurNutritionAI";
 import BiomechanicsLab from "./pages/BiomechanicsLab/BiomechanicsLab";
+import Lineup from "./pages/Lineup/Lineup";
 
 
 function ProtectedRoute({ element }) {
@@ -119,6 +120,12 @@ export default function App() {
                 allow={["professional", "medical-committee"]}
                 element={<AthleteDetail />}
               />
+            }
+          />
+          <Route
+            path="escalacao"
+            element={
+              <RoleRoute allow={["professional"]} element={<Lineup />} />
             }
           />
           

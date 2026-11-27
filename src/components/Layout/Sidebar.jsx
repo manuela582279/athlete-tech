@@ -13,6 +13,7 @@ const navItems = [
     section: "Gestão",
     items: [
       { path: "/atletas", icon: "bi-person-lines-fill", label: "Atletas" },
+      { path: "/escalacao", icon: "bi-diagram-3-fill", label: "Escalação" },
       { path: "/sessoes", icon: "bi-calendar3", label: "Sessões" },
       { path: "/saude/fisioterapia", icon: "bi-heart-pulse-fill", label: "Fisioterapia" },
       { path: "/saude/nutricao", icon: "bi-egg-fried", label: "Nutrição" },
@@ -52,6 +53,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
             items: section.items.filter(
               (item) =>
                 item.path !== "/atletas" &&
+                item.path !== "/escalacao" &&
                 item.path !== "/saude/fisioterapia" &&
                 item.path !== "/saude/nutricao" &&
                   item.path !== "/saude/psicologia" &&
@@ -65,7 +67,10 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
             .map((section) => ({
               ...section,
               items: section.items.filter(
-                (item) => item.path !== "/atletas" && item.path !== "/upload",
+                (item) =>
+                  item.path !== "/atletas" &&
+                  item.path !== "/escalacao" &&
+                  item.path !== "/upload",
               ),
             }))
             .filter((section) => section.items.length > 0)
@@ -74,8 +79,10 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
               ...section,
               items: section.items.filter(
                 (item) =>
-                  item.path !== "/saude/preparacao-fisica" ||
-                  user?.position === "preparador-fisico",
+                  (item.path !== "/escalacao" ||
+                    user?.role === "professional") &&
+                  (item.path !== "/saude/preparacao-fisica" ||
+                    user?.position === "preparador-fisico"),
               ),
             }))
             .filter((section) => section.items.length > 0);
