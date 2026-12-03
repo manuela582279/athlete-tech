@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.database import get_connection
+from app.routes.auth_routes import router as auth_router
 from app.routes.analysis_routes import router as analysis_router
 from app.routes.health_routes import router as health_router
 
@@ -22,4 +24,11 @@ app.add_middleware(
 )
 
 app.include_router(health_router)
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(analysis_router, prefix="/api/v1")
+
+
+@app.on_event("startup")
+def initialize_database() -> None:
+    connection = get_connection()
+    connection.close()

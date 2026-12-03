@@ -11,6 +11,7 @@ API para analise biomecanica de videos com OpenCV + MediaPipe Pose e interpretac
 - app/video_processing: pipeline de extração de landmarks e frame metrics
 - app/utils: utilitarios matematicos
 - app/schemas: contratos de entrada e saida
+- app/database.py: banco SQLite para contas de usuario
 
 ## Setup
 
@@ -23,8 +24,14 @@ cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
+O cadastro usa SQLite e cria `backend/data/athlete_tech.sqlite3` automaticamente.
+O caminho pode ser alterado com `AUTH_DATABASE_PATH`. O banco nao deve ser
+versionado; em producao, configure um caminho em armazenamento persistente.
+
 ## Endpoint principal
 
+- POST /api/v1/auth/register: valida os dados e cria uma conta com email unico
+- POST /api/v1/auth/login: valida email e senha cadastrados
 - POST /api/v1/analysis/upload
   - multipart/form-data
   - fields: athlete_id, file

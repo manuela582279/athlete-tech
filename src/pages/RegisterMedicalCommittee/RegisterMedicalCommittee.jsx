@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { getApiErrorMessage } from "../../services/api";
 import { isValidEmail } from "../../utils/email";
 
 export default function RegisterMedicalCommittee() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { register } = useAuth();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -68,7 +69,7 @@ export default function RegisterMedicalCommittee() {
 
     setLoading(true);
     try {
-      await login(email, password, {
+      await register(email, password, {
         role: "medical-committee",
         name,
         gender,
@@ -76,8 +77,8 @@ export default function RegisterMedicalCommittee() {
         specialty,
       });
       navigate("/dashboard");
-    } catch {
-      setError("Erro ao criar conta. Tente novamente.");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Erro ao criar conta. Tente novamente."));
     } finally {
       setLoading(false);
     }

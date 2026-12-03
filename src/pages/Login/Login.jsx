@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { getApiErrorMessage } from "../../services/api";
 import logoImage from "../../assets/Logo2.jpeg";
 import { isValidEmail } from "../../utils/email";
 
@@ -31,7 +32,7 @@ export default function Login() {
       await login(email, password);
       navigate("/dashboard");
     } catch (err) {
-      setError("Erro ao fazer login. Tente novamente.");
+      setError(getApiErrorMessage(err, "Erro ao fazer login. Tente novamente."));
     } finally {
       setLoading(false);
     }

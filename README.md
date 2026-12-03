@@ -78,6 +78,8 @@ athlete-tech/
 
 ## Endpoints principais
 
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
 - `POST /api/v1/analysis/upload`
 - `GET /api/v1/analysis`
 - `GET /api/v1/analysis/{analysis_id}`
@@ -117,6 +119,7 @@ APP_NAME=ATHLETE-TECH API
 APP_ENV=development
 APP_PORT=8000
 FRONTEND_ORIGIN=http://localhost:5173
+AUTH_DATABASE_PATH=./data/athlete_tech.sqlite3
 GROQ_API_KEY=
 GROQ_MODEL=llama-3.3-70b-versatile
 GROQ_BASE_URL=https://api.groq.com/openai/v1
@@ -128,6 +131,7 @@ GROQ_BASE_URL=https://api.groq.com/openai/v1
 - Fallback local no modulo de IA para manter operacao mesmo sem chave Groq.
 - Separacao clara por dominio (routes/services/ai/video_processing/utils) para escalabilidade.
 - Estrutura preparada para migrar de memoria para banco + fila (PostgreSQL + Redis/Celery) sem alterar contrato da API.
+- Contas ficam em SQLite durante o desenvolvimento; emails sao unicos e senhas sao armazenadas como hash com salt.
 
 ## Proximos passos recomendados
 

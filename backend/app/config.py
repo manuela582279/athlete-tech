@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_port: int = 8000
     frontend_origin: str = "http://localhost:5173"
+    auth_database_path: str = "./data/athlete_tech.sqlite3"
 
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"

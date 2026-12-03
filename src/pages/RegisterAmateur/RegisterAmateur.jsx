@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { getApiErrorMessage } from "../../services/api";
 import { isValidEmail } from "../../utils/email";
 
 export default function RegisterAmateur() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { register } = useAuth();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -72,7 +73,7 @@ export default function RegisterAmateur() {
 
     setLoading(true);
     try {
-      await login(email, password, {
+      await register(email, password, {
         role: "amateur",
         name,
         age: ageNum,
@@ -81,7 +82,7 @@ export default function RegisterAmateur() {
       });
       navigate("/dashboard");
     } catch (err) {
-      setError("Erro ao criar conta. Tente novamente.");
+      setError(getApiErrorMessage(err, "Erro ao criar conta. Tente novamente."));
     } finally {
       setLoading(false);
     }

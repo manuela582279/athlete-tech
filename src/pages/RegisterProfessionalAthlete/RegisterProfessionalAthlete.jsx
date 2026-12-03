@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { getApiErrorMessage } from "../../services/api";
 import { isValidEmail } from "../../utils/email";
 
 export default function RegisterProfessionalAthlete() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { register } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -97,7 +98,7 @@ export default function RegisterProfessionalAthlete() {
 
     try {
       setLoading(true);
-      await login(form.email, form.password, {
+      await register(form.email, form.password, {
         role: "professional-athlete",
         name: form.name,
         age: Number(form.age),
@@ -109,7 +110,7 @@ export default function RegisterProfessionalAthlete() {
       });
       navigate("/dashboard");
     } catch (err) {
-      setError("Erro ao criar conta");
+      setError(getApiErrorMessage(err, "Erro ao criar conta"));
     } finally {
       setLoading(false);
     }

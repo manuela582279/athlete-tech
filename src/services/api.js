@@ -10,6 +10,30 @@ const api = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
+export const authService = {
+  register: async (payload) => {
+    const response = await api.post("/v1/auth/register", payload);
+    return response.data;
+  },
+
+  login: async (payload) => {
+    const response = await api.post("/v1/auth/login", payload);
+    return response.data;
+  },
+};
+
+export const getApiErrorMessage = (error, fallback) => {
+  const detail = error?.response?.data?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => item?.msg)
+      .filter((message) => typeof message === "string");
+    if (messages.length) return messages.join(", ");
+  }
+  return fallback;
+};
+
 // Auth interceptor (JWT placeholder)
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("at_token");
