@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { isValidEmail } from "../../utils/email";
 
 export default function RegisterProfessionalAthlete() {
   const navigate = useNavigate();
@@ -65,8 +66,7 @@ export default function RegisterProfessionalAthlete() {
       setError("Email é obrigatório");
       return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(form.email)) {
+    if (!isValidEmail(form.email)) {
       setError("Email inválido");
       return;
     }
@@ -233,6 +233,7 @@ export default function RegisterProfessionalAthlete() {
               </label>
               <input
                 type="email"
+                required
                 name="email"
                 value={form.email}
                 onChange={handleChange}

@@ -17,10 +17,10 @@ import Sessions from "./pages/Sessions/Sessions";
 import UploadAnalysis from "./pages/UploadAnalysis/UploadAnalysis";
 import Plans from "./pages/Plans/Plans";
 import Fisioterapia from "./pages/SessoesMedicas/Fisioterapia";
+import PhysiotherapyAthleteRecords from "./pages/SessoesMedicas/PhysiotherapyAthleteRecords";
 import Nutricao from "./pages/SessoesMedicas/Nutricao";
 import Psicologia from "./pages/SessoesMedicas/Psicologia";
 import PreparacaoFisica from "./pages/PreparacaoFisica/PreparacaoFisica";
-import AmateurNutritionAI from "./pages/AmateurNutritionAI/AmateurNutritionAI";
 import BiomechanicsLab from "./pages/BiomechanicsLab/BiomechanicsLab";
 import Lineup from "./pages/Lineup/Lineup";
 
@@ -140,6 +140,15 @@ export default function App() {
             }
           />
           <Route
+            path="saude/fisioterapia/atleta/:id"
+            element={
+              <RoleRoute
+                allow={["professional", "professional-athlete", "medical-committee"]}
+                element={<PhysiotherapyAthleteRecords />}
+              />
+            }
+          />
+          <Route
             path="saude/nutricao"
             element={
               <RoleRoute
@@ -163,9 +172,7 @@ export default function App() {
           />
           <Route
             path="nutricao-ai"
-            element={
-              <RoleRoute allow={["amateur"]} element={<AmateurNutritionAI />} />
-            }
+            element={<Navigate to="/dashboard" replace />}
           />
           <Route
             path="fisioterapia"

@@ -108,8 +108,6 @@ uvicorn app.main:app --reload --port 8000
 ```env
 VITE_API_URL=/api
 VITE_BIOMECH_API_URL=http://localhost:8000/api/v1
-VITE_GROQ_MODEL=llama-3.3-70b-versatile
-VITE_GROQ_API_KEY=
 ```
 
 ### Backend (`backend/.env`)

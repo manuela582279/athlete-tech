@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { isValidEmail } from "../../utils/email";
 
 export default function RegisterProfessional() {
   const navigate = useNavigate();
@@ -64,7 +65,7 @@ export default function RegisterProfessional() {
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!isValidEmail(email)) {
       setError("Email inválido");
       return;
     }
@@ -216,6 +217,7 @@ export default function RegisterProfessional() {
                 <input
                   className="at-input"
                   type="email"
+                  required
                   name="email"
                   value={formData.email}
                   onChange={handleChange}

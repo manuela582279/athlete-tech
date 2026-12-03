@@ -3,6 +3,11 @@ import { motion } from "framer-motion";
 import { useAuth } from "../../context/AuthContext";
 import { biomechanicsService } from "../../services/biomechanicsAI";
 import { athleteService } from "../../services/api";
+import { getAthleteScope } from "../../utils/athleteScope";
+import {
+	PHYSIOTHERAPY_ANALYSIS_SYNC_EVENT,
+	queuePhysiotherapyAnalysis,
+} from "../../services/physiotherapyAnalysisSync";
 import AthleteAvatar from "../../components/AthleteAvatar";
 import styles from "./BiomechanicsLab.module.css";
 
@@ -21,9 +26,19 @@ function safeNumber(value, digits = 1) {
 	return Number.isFinite(value) ? Number(value).toFixed(digits) : "--";
 }
 
+function getErrorMessage(error) {
+	return (
+		error?.response?.data?.detail ||
+		error?.response?.data?.message ||
+		error?.message ||
+		"Erro inesperado."
+	);
+}
+
 export default function BiomechanicsLab() {
 	const { user } = useAuth();
 	const fileRef = useRef(null);
+	const submittedAnalysisIdsRef = useRef(new Set());
 
 	const [file, setFile] = useState(null);
 	const [uploadProgress, setUploadProgress] = useState(0);
@@ -33,10 +48,15 @@ export default function BiomechanicsLab() {
 	const [athletes, setAthletes] = useState([]);
 	const [selectedAthleteId, setSelectedAthleteId] = useState("");
 	const [error, setError] = useState("");
+	const [notice, setNotice] = useState("");
 
 	const filteredItems = useMemo(() => {
 		if (!selectedAthleteId) return items;
-		return items.filter((it) => String(it.athlete_id || it.athleteId || it.athleteId) === String(selectedAthleteId));
+		return items.filter(
+			(it) =>
+				String(it.athlete_id ?? it.athleteId ?? "") ===
+				String(selectedAthleteId),
+		);
 	}, [items, selectedAthleteId]);
 
 	const activeAnalysis = useMemo(
@@ -53,8 +73,10 @@ export default function BiomechanicsLab() {
 			const list = response.items || response.data || response || [];
 			setItems(Array.isArray(list) ? list : []);
 			if (selectId) setSelectedId(selectId);
-		} catch {
-			setError("Nao foi possivel sincronizar as analises biomecanicas.");
+		} catch (refreshError) {
+			setError(
+				`Não foi possível sincronizar as análises biomecânicas: ${getErrorMessage(refreshError)}`,
+			);
 		}
 	}
 
@@ -63,8 +85,10 @@ export default function BiomechanicsLab() {
 	}, []);
 
 	useEffect(() => {
-		athleteService.getAll().then((r) => setAthletes(r.data || []));
-	}, []);
+		athleteService
+			.getAll(getAthleteScope(user))
+			.then((r) => setAthletes(r.data || []));
+	}, [user?.role, user?.organization]);
 
 	useEffect(() => {
 		const hasProcessing = items.some((item) => item.status === "processing");
@@ -77,23 +101,65 @@ export default function BiomechanicsLab() {
 		return () => clearInterval(timer);
 	}, [items, selectedId]);
 
-	const athleteId = String(selectedAthleteId || user?.athleteId || user?.id || "self");
+	useEffect(() => {
+		const handlePhysiotherapySync = (event) => {
+			if (!submittedAnalysisIdsRef.current.has(event.detail.analysisId)) return;
+			if (event.detail.status === "saved") {
+				setError("");
+				setNotice(event.detail.message);
+			} else if (event.detail.status === "error") {
+				setError(event.detail.message);
+			}
+		};
+		window.addEventListener(
+			PHYSIOTHERAPY_ANALYSIS_SYNC_EVENT,
+			handlePhysiotherapySync,
+		);
+		return () =>
+			window.removeEventListener(
+				PHYSIOTHERAPY_ANALYSIS_SYNC_EVENT,
+				handlePhysiotherapySync,
+			);
+	}, []);
+
+	const athleteId = String(selectedAthleteId || user?.athleteId || user?.id || "");
 
 	async function onUpload() {
 		if (!file) return;
+		if (!Number.isFinite(Number(athleteId)) || Number(athleteId) <= 0) {
+			setError("Selecione um atleta válido antes de enviar o vídeo.");
+			return;
+		}
 		setUploading(true);
 		setError("");
+		setNotice("");
+		let uploadAccepted = false;
 		try {
 			const response = await biomechanicsService.uploadVideo(
 				athleteId,
 				file,
 				setUploadProgress,
 			);
+			uploadAccepted = true;
+			if (!response.analysis_id) {
+				throw new Error("A API não retornou o identificador da análise.");
+			}
+			const analysisId = String(response.analysis_id);
+			submittedAnalysisIdsRef.current.add(analysisId);
+			queuePhysiotherapyAnalysis(analysisId, {
+				name: selectedAthlete?.name || user?.name,
+				sport: selectedAthlete?.sport || user?.sport,
+			});
 			setFile(null);
 			setUploadProgress(0);
+			setNotice("Vídeo enviado. Os resultados serão salvos na área de fisioterapia quando a análise terminar.");
 			await refreshItems(response.analysis_id);
-		} catch {
-			setError("Falha no upload. Verifique se o backend FastAPI esta ativo.");
+		} catch (uploadError) {
+			setError(
+				uploadAccepted
+					? `Vídeo recebido, mas houve uma falha ao finalizar o envio: ${getErrorMessage(uploadError)}`
+					: `Falha no envio do vídeo: ${getErrorMessage(uploadError)}`,
+			);
 		} finally {
 			setUploading(false);
 		}
@@ -211,6 +277,12 @@ export default function BiomechanicsLab() {
 								<span>{error}</span>
 							</div>
 						)}
+						{notice && (
+							<div className="at-alert success mt-3">
+								<i className="bi bi-check-circle-fill" />
+								<span>{notice}</span>
+							</div>
+						)}
 					</motion.div>
 				</div>
 
@@ -272,7 +344,16 @@ export default function BiomechanicsLab() {
 						</span>
 					</div>
 
-					{activeAnalysis.status !== "done" ? (
+					{activeAnalysis.status === "error" ? (
+						<div className="at-alert danger">
+							<i className="bi bi-exclamation-triangle-fill" />
+							<span>
+								<strong>Não foi possível analisar este vídeo:</strong>{" "}
+								{activeAnalysis.error_message ||
+									"O processamento terminou com erro sem detalhes adicionais."}
+							</span>
+						</div>
+					) : activeAnalysis.status !== "done" ? (
 						<div className="at-alert info">
 							<i className="bi bi-info-circle-fill" />
 							<span>A analise ainda esta {formatStatus(activeAnalysis.status).toLowerCase()}.</span>

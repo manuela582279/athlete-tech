@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { isValidEmail } from "../utils/email";
 
 const STORAGE_KEY = "athlete-tech-auth";
 const ACCOUNTS_KEY = "athlete-tech-accounts";
@@ -48,20 +49,25 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = (email, password, profile = null) => {
+    const normalizedEmail = typeof email === "string" ? email.trim() : "";
+    if (!isValidEmail(normalizedEmail)) {
+      return Promise.reject(new Error("Email inválido"));
+    }
+
     return new Promise((resolve) => {
       setTimeout(() => {
         const accounts = readAccounts();
         let account = accounts.find(
-          (a) => a.email.toLowerCase() === email.toLowerCase(),
+          (a) => a.email.toLowerCase() === normalizedEmail.toLowerCase(),
         );
 
         if (profile) {
           account = {
-            email,
+            email: normalizedEmail,
             password,
-            name: profile.name || email.split("@")[0],
+            name: profile.name || normalizedEmail.split("@")[0],
             role: profile.role || "professional",
-            athleteId: profile.athleteId || makeAthleteId(email),
+            athleteId: profile.athleteId || makeAthleteId(normalizedEmail),
             sport: profile.sport || null,
             age: profile.age || null,
             gender: profile.gender || null,
@@ -74,17 +80,17 @@ export function AuthProvider({ children }) {
           };
 
           const nextAccounts = accounts.filter(
-            (a) => a.email.toLowerCase() !== email.toLowerCase(),
+            (a) => a.email.toLowerCase() !== normalizedEmail.toLowerCase(),
           );
           nextAccounts.push(account);
           saveAccounts(nextAccounts);
         } else if (!account) {
           account = {
-            email,
+            email: normalizedEmail,
             password,
-            name: email.split("@")[0],
+            name: normalizedEmail.split("@")[0],
             role: "professional",
-            athleteId: makeAthleteId(email),
+            athleteId: makeAthleteId(normalizedEmail),
             gender: null,
             specialty: null,
             createdAt: new Date().toISOString(),

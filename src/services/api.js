@@ -1,4 +1,5 @@
 import axios from "axios";
+import { filterAthletesByOrganization } from "../utils/athleteScope";
 
 // Base URL — swap to real C# API when ready
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
@@ -119,6 +120,9 @@ export const athleteService = {
   getAll: async (params = {}) => {
     await delay();
     let data = [...ATHLETES];
+    if (params.organizationScoped) {
+      data = filterAthletesByOrganization(data, params.organization);
+    }
     if (params.status) data = data.filter((a) => a.status === params.status);
     if (params.search)
       data = data.filter(
@@ -394,12 +398,24 @@ export const physiotherapyService = {
 
   create: async (record) => {
     await delay();
+    if (record.sourceAnalysisId) {
+      const existingRecord = PHYSIO_MONITORING.find(
+        (item) => item.sourceAnalysisId === record.sourceAnalysisId,
+      );
+      if (existingRecord) {
+        savePhysioMonitoring(PHYSIO_MONITORING);
+        return existingRecord;
+      }
+    }
+
     const athlete = ATHLETES.find((a) => a.id === Number(record.athleteId));
     const newRecord = {
       id: PHYSIO_MONITORING.length + 1,
+      sourceAnalysisId: record.sourceAnalysisId || "",
+      analysisDetails: record.analysisDetails || null,
       specialty: record.specialty || "fisioterapia",
       athleteId: Number(record.athleteId),
-      athleteName: athlete?.name || "Atleta não identificado",
+      athleteName: record.athleteName || athlete?.name || "Atleta não identificado",
       athleteSub: record.athleteSub || getAthleteSubCategory(athlete?.age),
       athleteSport: record.athleteSport || athlete?.sport || "Não informado",
       date: record.date,

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { athleteService, physicalPreparationService } from "../../services/api";
 import AthleteAvatar from "../../components/AthleteAvatar";
 import { useAuth } from "../../context/AuthContext";
+import { getAthleteScope } from "../../utils/athleteScope";
 
 const emptyForm = {
   athleteId: "",
@@ -43,7 +44,7 @@ export default function PreparacaoFisica() {
     try {
       const [recordsResponse, athletesResponse] = await Promise.all([
         physicalPreparationService.getAll({ athleteId: athleteFilter, search }),
-        athleteService.getAll(),
+        athleteService.getAll(getAthleteScope(user)),
       ]);
 
       setRecords(recordsResponse.data || []);
@@ -55,7 +56,7 @@ export default function PreparacaoFisica() {
 
   useEffect(() => {
     loadData();
-  }, [athleteFilter, search]);
+  }, [athleteFilter, search, user?.role, user?.organization]);
 
   const visibleRecords = useMemo(() => {
     if (isTrainer) return records;

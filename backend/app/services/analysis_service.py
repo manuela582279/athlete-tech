@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -82,7 +83,7 @@ analysis_service = AnalysisService()
 
 
 def build_upload_path(file_name: str) -> str:
-    uploads_dir = Path("tmp_uploads")
+    uploads_dir = Path(tempfile.gettempdir()) / "athlete-tech-uploads"
     uploads_dir.mkdir(parents=True, exist_ok=True)
     extension = Path(file_name).suffix or ".mp4"
     safe_name = f"{uuid.uuid4().hex}{extension}"

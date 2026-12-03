@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { athleteService } from "../../services/api";
 import AthleteAvatar from "../../components/AthleteAvatar";
 import ScoreRing from "../../components/ScoreRing";
+import { useAuth } from "../../context/AuthContext";
+import { getAthleteScope } from "../../utils/athleteScope";
 
 const STATUS_MAP = {
   active: ["success", "Ativo"],
@@ -18,6 +20,7 @@ const PLAN_MAP = {
 
 export default function Athletes() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [athletes, setAthletes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -29,6 +32,7 @@ export default function Athletes() {
   const [form, setForm] = useState({
     name: "",
     photo: "",
+    team: "",
     sport: "",
     age: "",
     weight: "",
@@ -39,7 +43,11 @@ export default function Athletes() {
 
   const load = () => {
     setLoading(true);
-    athleteService.getAll({ search, status: filter }).then((r) => {
+    athleteService.getAll({
+      ...getAthleteScope(user),
+      search,
+      status: filter,
+    }).then((r) => {
       setAthletes(r.data);
       setLoading(false);
     });
@@ -47,12 +55,16 @@ export default function Athletes() {
 
   useEffect(() => {
     load();
-  }, [search, filter]);
+  }, [search, filter, user?.role, user?.organization]);
 
   const resetForm = () => {
     setForm({
       name: "",
       photo: "",
+      team:
+        user?.role === "professional" || user?.role === "medical-committee"
+          ? user.organization || ""
+          : "",
       sport: "",
       age: "",
       weight: "",
@@ -74,6 +86,7 @@ export default function Athletes() {
     setForm({
       name: athlete.name || "",
       photo: athlete.photo || "",
+      team: athlete.team || athlete.club || athlete.organization || "",
       sport: athlete.sport || "",
       age: athlete.age?.toString() || "",
       weight: athlete.weight?.toString() || "",
@@ -110,6 +123,10 @@ export default function Athletes() {
   const handleCreate = async () => {
     const payload = {
       ...form,
+      team:
+        user?.role === "professional" || user?.role === "medical-committee"
+          ? user.organization?.trim() || ""
+          : form.team.trim(),
       age: +form.age,
       weight: +form.weight,
       height: +form.height,
@@ -135,6 +152,10 @@ export default function Athletes() {
   const handleUpdate = async () => {
     const payload = {
       ...form,
+      team:
+        user?.role === "professional" || user?.role === "medical-committee"
+          ? user.organization?.trim() || ""
+          : form.team.trim(),
       age: +form.age,
       weight: +form.weight,
       height: +form.height,
@@ -249,6 +270,7 @@ export default function Athletes() {
                 <thead>
                   <tr>
                     <th>Atleta</th>
+                    <th>Clube</th>
                     <th>Modalidade</th>
                     <th>Idade / Medidas</th>
                     <th>Plano</th>
@@ -299,6 +321,11 @@ export default function Athletes() {
                               </div>
                             </div>
                           </div>
+                        </td>
+                        <td>
+                          <span style={{ color: "var(--at-text)" }}>
+                            {a.team || a.club || a.organization || "Sem clube"}
+                          </span>
                         </td>
                         <td>
                           <span style={{ color: "var(--at-text)" }}>
@@ -519,7 +546,20 @@ export default function Athletes() {
                       type: "text",
                       col: 12,
                     },
-                    { label: "Modalidade", key: "sport", type: "text", col: 6 },
+                    {                                           label: "Clube",
+                      key: "team",
+                      type: "text",
+                      col: 12,
+                      disabled:
+                        user?.role === "professional" ||
+                        user?.role === "medical-committee",
+                    },
+                    {
+                      label: "Modalidade",
+                      key: "sport",
+                      type: "text",
+                      col: 6,
+                    },
                     {
                       label: "Plano",
                       key: "plan",
@@ -573,6 +613,7 @@ export default function Athletes() {
                         <input
                           className="at-input"
                           type={f.type}
+                          disabled={f.disabled}
                           min={f.type === "number" ? 0 : undefined}
                           value={form[f.key]}
                           onChange={(e) => {

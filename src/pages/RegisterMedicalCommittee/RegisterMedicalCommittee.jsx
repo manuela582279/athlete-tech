@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { isValidEmail } from "../../utils/email";
 
 export default function RegisterMedicalCommittee() {
   const navigate = useNavigate();
@@ -60,7 +61,7 @@ export default function RegisterMedicalCommittee() {
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!isValidEmail(email)) {
       setError("Email inválido");
       return;
     }
@@ -181,6 +182,7 @@ export default function RegisterMedicalCommittee() {
                 <input
                   className="at-input"
                   type="email"
+                  required
                   name="email"
                   value={formData.email}
                   onChange={handleChange}

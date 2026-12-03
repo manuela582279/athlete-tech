@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { athleteService } from "../../services/api";
 import AthleteAvatar from "../../components/AthleteAvatar";
+import { useAuth } from "../../context/AuthContext";
+import { getAthleteScope } from "../../utils/athleteScope";
 import "./Lineup.css";
 
 const STORAGE_KEY = "athlete-tech-volleyball-lineup";
@@ -45,6 +47,7 @@ const readLineup = () => {
 };
 
 export default function Lineup() {
+  const { user } = useAuth();
   const [athletes, setAthletes] = useState([]);
   const [lineup, setLineup] = useState(readLineup);
   const [loading, setLoading] = useState(true);
@@ -56,7 +59,7 @@ export default function Lineup() {
     let active = true;
 
     athleteService
-      .getAll({ status: "active" })
+      .getAll({ ...getAthleteScope(user), status: "active" })
       .then(({ data }) => {
         if (active) setAthletes(data);
       })
@@ -71,7 +74,7 @@ export default function Lineup() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user?.role, user?.organization]);
 
   useEffect(() => {
     try {

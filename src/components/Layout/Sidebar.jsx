@@ -29,12 +29,6 @@ const navItems = [
     ],
   },
   {
-    section: "Nutrição",
-    items: [
-      { path: "/nutricao-ai", icon: "bi-egg-fried", label: "Dieta com IA", amateur: true },
-    ],
-  },
-  {
     section: "Plataforma",
     items: [{ path: "/planos", icon: "bi-stars", label: "Planos" }],
   },

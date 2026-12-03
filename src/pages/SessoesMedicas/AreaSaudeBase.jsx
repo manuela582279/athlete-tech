@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { athleteService, physiotherapyService } from "../../services/api";
 import AthleteAvatar from "../../components/AthleteAvatar";
 import { useAuth } from "../../context/AuthContext";
+import { getAthleteScope } from "../../utils/athleteScope";
 
 const SPECIALTY_LABELS = {
   fisioterapia: "Fisioterapeuta",
@@ -57,6 +59,7 @@ export default function AreaSaudeBase({
   subtitleMedicalCommittee,
   subtitleReadOnly,
 }) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const isProfessionalAthlete = user?.role === "professional-athlete";
   const isProfessional = user?.role === "professional";
@@ -130,7 +133,7 @@ export default function AreaSaudeBase({
     try {
       const [recordsResponse, athletesResponse] = await Promise.all([
         physiotherapyService.getAll({ athleteId: athleteFilter, specialty, search }),
-        athleteService.getAll(),
+        athleteService.getAll(getAthleteScope(user)),
       ]);
       setRecords(recordsResponse.data);
       setAthletes(athletesResponse.data || []);
@@ -141,7 +144,7 @@ export default function AreaSaudeBase({
 
   useEffect(() => {
     loadData();
-  }, [athleteFilter, specialty, search]);
+  }, [athleteFilter, specialty, search, user?.role, user?.organization]);
 
   useEffect(() => {
     if (showForm) {
@@ -489,92 +492,105 @@ export default function AreaSaudeBase({
                     </div>
                     {(recordsByAthlete[String(athlete.id)] || []).length > 0 && (
                       <div className="px-3 pb-3">
-                        <details>
-                          <summary
-                            style={{
-                              cursor: "pointer",
-                              color: "var(--at-primary)",
-                              fontSize: "0.8rem",
-                            }}
+                        {specialty === "fisioterapia" ? (
+                          <button
+                            type="button"
+                            className="btn-at-outline w-100"
+                            onClick={() =>
+                              navigate(`/saude/fisioterapia/atleta/${athlete.id}`)
+                            }
                           >
+                            <i className="bi bi-journal-medical me-2" />
                             Ver registros do atleta
-                          </summary>
-                          <div
-                            style={{
-                              display: "grid",
-                              gap: "0.65rem",
-                              marginTop: "0.65rem",
-                            }}
-                          >
-                            {(recordsByAthlete[String(athlete.id)] || []).map(
-                              (record) => (
-                                <div
-                                  key={record.id}
-                                  style={{
-                                    padding: "0.7rem",
-                                    border: "1px solid var(--at-border)",
-                                    borderRadius: 8,
-                                    fontSize: "0.8rem",
-                                  }}
-                                >
+                          </button>
+                        ) : (
+                          <details>
+                            <summary
+                              style={{
+                                cursor: "pointer",
+                                color: "var(--at-primary)",
+                                fontSize: "0.8rem",
+                              }}
+                            >
+                              Ver registros do atleta
+                            </summary>
+                            <div
+                              style={{
+                                display: "grid",
+                                gap: "0.65rem",
+                                marginTop: "0.65rem",
+                              }}
+                            >
+                              {(recordsByAthlete[String(athlete.id)] || []).map(
+                                (record) => (
                                   <div
+                                    key={record.id}
                                     style={{
-                                      color: "var(--at-heading)",
-                                      fontWeight: 600,
-                                      marginBottom: "0.35rem",
+                                      padding: "0.7rem",
+                                      border: "1px solid var(--at-border)",
+                                      borderRadius: 8,
+                                      fontSize: "0.8rem",
                                     }}
                                   >
-                                    {record.date} ·{" "}
-                                    {record.specialistName || specialistLabel}
+                                    <div
+                                      style={{
+                                        color: "var(--at-heading)",
+                                        fontWeight: 600,
+                                        marginBottom: "0.35rem",
+                                      }}
+                                    >
+                                      {record.date} ·{" "}
+                                      {record.specialistName || specialistLabel}
+                                    </div>
+                                    {isNutrition ? (
+                                      <>
+                                        {record.dietPlan && (
+                                          <div>Plano: {record.dietPlan}</div>
+                                        )}
+                                        {record.bodyMeasurements && (
+                                          <div>
+                                            Medidas: {record.bodyMeasurements}
+                                          </div>
+                                        )}
+                                        {record.supplements && (
+                                          <div>
+                                            Suplementos: {record.supplements}
+                                          </div>
+                                        )}
+                                        {record.goals && (
+                                          <div>Metas: {record.goals}</div>
+                                        )}
+                                      </>
+                                    ) : isPsychology ? (
+                                      <>
+                                        {record.sessionName && (
+                                          <div>Sessão: {record.sessionName}</div>
+                                        )}
+                                        {record.topic && (
+                                          <div>Assunto: {record.topic}</div>
+                                        )}
+                                        {record.dynamics && (
+                                          <div>Dinâmicas: {record.dynamics}</div>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <>
+                                        {record.treatment && (
+                                          <div>
+                                            Tratamento: {record.treatment}
+                                          </div>
+                                        )}
+                                        {record.evolution && (
+                                          <div>Evolução: {record.evolution}</div>
+                                        )}
+                                      </>
+                                    )}
                                   </div>
-                                  {isNutrition ? (
-                                    <>
-                                      {record.dietPlan && (
-                                        <div>Plano: {record.dietPlan}</div>
-                                      )}
-                                      {record.bodyMeasurements && (
-                                        <div>
-                                          Medidas: {record.bodyMeasurements}
-                                        </div>
-                                      )}
-                                      {record.supplements && (
-                                        <div>
-                                          Suplementos: {record.supplements}
-                                        </div>
-                                      )}
-                                      {record.goals && (
-                                        <div>Metas: {record.goals}</div>
-                                      )}
-                                    </>
-                                  ) : isPsychology ? (
-                                    <>
-                                      {record.sessionName && (
-                                        <div>Sessão: {record.sessionName}</div>
-                                      )}
-                                      {record.topic && (
-                                        <div>Assunto: {record.topic}</div>
-                                      )}
-                                      {record.dynamics && (
-                                        <div>Dinâmicas: {record.dynamics}</div>
-                                      )}
-                                    </>
-                                  ) : (
-                                    <>
-                                      {record.treatment && (
-                                        <div>
-                                          Tratamento: {record.treatment}
-                                        </div>
-                                      )}
-                                      {record.evolution && (
-                                        <div>Evolução: {record.evolution}</div>
-                                      )}
-                                    </>
-                                  )}
-                                </div>
-                              ),
-                            )}
-                          </div>
-                        </details>
+                                ),
+                              )}
+                            </div>
+                          </details>
+                        )}
                       </div>
                     )}
                   </div>
@@ -739,11 +755,22 @@ export default function AreaSaudeBase({
                     <div className="col-12">
                       <label className="form-label">Evolução</label>
                       <textarea
-                        rows={3}
+                        rows={6}
                         className="form-control"
                         value={form.evolution}
                         onChange={(e) => setForm({ ...form, evolution: e.target.value })}
+                        placeholder={
+                          isPsychology
+                            ? ""
+                            : "Descreva a resposta do atleta ao tratamento, mudanças observadas, limitações, condutas e próximos passos."
+                        }
                       />
+                      {!isPsychology && (
+                        <small className="form-text text-muted">
+                          Registre a evolução de forma objetiva: condição atual,
+                          resposta ao tratamento e plano de acompanhamento.
+                        </small>
+                      )}
                     </div>
                   )}
                   {!isPsychology && (
@@ -1066,7 +1093,24 @@ export default function AreaSaudeBase({
                           ) : isPsychology ? (
                             <td>{record.dynamics || "-"}</td>
                           ) : (
-                            <td>{record.treatment}</td>
+                            <td>
+                              {record.treatment}
+                              {record.sourceAnalysisId && (
+                                <button
+                                  type="button"
+                                  className="btn-at-outline d-block mt-2"
+                                  style={{ fontSize: "0.72rem", padding: "0.3rem 0.55rem" }}
+                                  onClick={() =>
+                                    navigate(
+                                      `/saude/fisioterapia/atleta/${record.athleteId}`,
+                                    )
+                                  }
+                                >
+                                  <i className="bi bi-arrows-fullscreen me-1" />
+                                  Ver evolução completa
+                                </button>
+                              )}
+                            </td>
                           )}
                         </>
                       ) : (
@@ -1124,7 +1168,38 @@ export default function AreaSaudeBase({
                           )}
                           {!isNutrition && !isPsychology && <td>{record.treatment}</td>}
                           {!isNutrition && !isPsychology && (
-                            <td style={{ maxWidth: 360 }}>{record.evolution}</td>
+                            <td style={{ minWidth: 190, maxWidth: 260 }}>
+                              <div
+                                style={{
+                                  color: "var(--at-text)",
+                                  fontSize: "0.82rem",
+                                  overflow: "hidden",
+                                  display: "-webkit-box",
+                                  WebkitBoxOrient: "vertical",
+                                  WebkitLineClamp: 3,
+                                  overflowWrap: "anywhere",
+                                }}
+                              >
+                                {record.sourceAnalysisId
+                                  ? "Relatório biomecânico gerado pela análise do vídeo."
+                                  : record.evolution || "Sem evolução registrada"}
+                              </div>
+                              {record.athleteId && (
+                                <button
+                                  type="button"
+                                  className="btn-at-outline mt-2"
+                                  style={{ fontSize: "0.72rem", padding: "0.3rem 0.55rem" }}
+                                  onClick={() =>
+                                    navigate(
+                                      `/saude/fisioterapia/atleta/${record.athleteId}`,
+                                    )
+                                  }
+                                >
+                                  <i className="bi bi-arrows-fullscreen me-1" />
+                                  Ver evolução completa
+                                </button>
+                              )}
+                            </td>
                           )}
                         </>
                       )}

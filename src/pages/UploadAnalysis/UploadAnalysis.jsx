@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { athleteService, analysisService } from "../../services/api";
 import AthleteAvatar from "../../components/AthleteAvatar";
+import { getAthleteScope } from "../../utils/athleteScope";
 
 export default function UploadAnalysis() {
   const navigate = useNavigate();
@@ -20,8 +21,10 @@ export default function UploadAnalysis() {
   const defaultAthleteId = user?.athleteId ? String(user.athleteId) : "";
 
   useEffect(() => {
-    athleteService.getAll().then((r) => setAthletes(r.data));
-  }, []);
+    athleteService
+      .getAll(getAthleteScope(user))
+      .then((r) => setAthletes(r.data));
+  }, [user?.role, user?.organization]);
 
   useEffect(() => {
     if (isAmateur) {
